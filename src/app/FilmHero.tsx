@@ -154,8 +154,8 @@ export default function FilmHero() {
             <span>Lucas</span> <span>Duys</span>
           </h1>
           <p className="film-summary">
-            Building Athren, autonomous conversion experimentation for growth teams. Antler ONE,
-            September 2026.
+            Building Athren, which prepares customs declarations from the shipment email. Antler
+            ONE, September 2026.
           </p>
           <a className="film-action" href="#now">
             What I&apos;m building

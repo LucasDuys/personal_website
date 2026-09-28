@@ -2,7 +2,8 @@
    Pure black ground, warm-white ink, one cobalt signal where needed; the
    film is light on darkness, and figures are set in Geist Mono.
    Motion vocabulary: --ease-stage for arrivals, --ease-exit for departures;
-   below the film nothing hides behind a reveal: the page reads without JS. */
+   below the film nothing hides behind a reveal: the page reads without JS, and
+   the one moment there, the Athren screen forming, defaults to finished. */
 
 :root {
   --ground: #050505;
@@ -419,7 +420,6 @@ p {
 .now-copy p,
 .role-context,
 .contact-lede,
-.loop p,
 .figures dd,
 .entry-pair article > p {
   color: var(--ink-dim);
@@ -449,30 +449,48 @@ p {
   color: var(--ink-mute);
 }
 
-/* ---------- Now: what I am building, and the rule underneath it. ---------- */
+/* Two photographs at one height: the columns follow their aspect ratios,
+   16:9 beside 3:4, and a hairline of the rule colour between them. */
+.photo-pair {
+  display: grid;
+  grid-template-columns: 1.7778fr 0.75fr;
+  gap: 1px;
+  background: var(--rule);
+}
+
+.photo-pair img {
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Now: what I am building, on a screen the film's dust forms. ---------- */
 
 .now {
   border-top: 1px solid var(--rule);
   padding-block: var(--section-pad);
+  overflow: clip;
 }
 
-.now-grid {
+.now-head {
   display: grid;
-  grid-template-columns: 1.2fr 1fr;
-  gap: clamp(2.5rem, 6vw, 6rem);
+  grid-template-columns: 1.05fr 1fr;
+  gap: clamp(2rem, 5vw, 5rem);
   align-items: start;
 }
 
-.now-copy h2 {
+.now-head h2 {
   max-width: 22ch;
   font-size: clamp(2.1rem, 4.4vw, 3.4rem);
   font-weight: 650;
 }
 
 .now-copy p {
-  margin-top: 1.4rem;
   max-width: var(--measure);
   font-size: 1.1rem;
+}
+
+.now-copy p + p {
+  margin-top: 1.2rem;
 }
 
 .now-copy p a {
@@ -486,14 +504,216 @@ p {
   text-decoration-color: var(--signal);
 }
 
-.now-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem 1.75rem;
-  margin-top: 1.8rem;
+/* The screen. Every custom property below defaults to the finished screen;
+   AthrenScreen.tsx rewinds them from scroll only when motion is welcome. */
+
+.athren-screen {
+  margin: clamp(4rem, 8vw, 7rem) 0 0;
 }
 
-.now-links a,
+.screen {
+  --edge: rgba(242, 242, 238, 0.34);
+  position: relative;
+  /* A definite width keeps the cap on height from narrowing the screen
+     through its aspect ratio: short viewports get a wider screen instead. */
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  max-height: 80vh;
+  max-height: 80svh;
+}
+
+.screen:not([data-live]):hover,
+.screen:has(.screen-shield:focus-visible) {
+  --edge: var(--ink);
+}
+
+/* In use, the frame takes the one signal: the pointer now belongs to the site. */
+.screen[data-live] {
+  --edge: var(--signal);
+}
+
+.screen-glass {
+  position: absolute;
+  inset: 0;
+  background: #0a0a0a;
+  clip-path: inset(0 0 calc((1 - var(--wipe, 1)) * 100%) 0);
+}
+
+.screen-glass iframe {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  pointer-events: none;
+}
+
+.screen[data-live] .screen-glass iframe {
+  pointer-events: auto;
+}
+
+.screen-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.85rem;
+  color: var(--ink-mute);
+}
+
+/* The line of light that opens the glass. The strip it has just passed is
+   still overexposed for a moment, the way a page is under a scanner. */
+.screen-scan {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: calc(var(--wipe, 1) * 100%);
+  height: 1px;
+  background: var(--ink);
+  opacity: var(--scan, 0);
+  pointer-events: none;
+}
+
+.screen-scan::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 1px;
+  height: clamp(2rem, 7vh, 4.5rem);
+  -webkit-backdrop-filter: brightness(1.55) saturate(0.6);
+  backdrop-filter: brightness(1.55) saturate(0.6);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+  mask-image: linear-gradient(to top, #000, transparent);
+}
+
+/* The frame, drawn the way the dust arrives: the top from its middle, the
+   sides downward, the foot closing from both corners. */
+.screen-edge {
+  position: absolute;
+  z-index: 2;
+  background: var(--edge);
+  pointer-events: none;
+  transition: background-color 160ms var(--ease-stage);
+}
+
+.screen-edge-top {
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  transform: scaleX(var(--edge-top, 1));
+}
+
+.screen-edge-left,
+.screen-edge-right {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  transform: scaleY(var(--edge-side, 1));
+  transform-origin: top;
+}
+
+.screen-edge-left {
+  left: 0;
+}
+
+.screen-edge-right {
+  right: 0;
+}
+
+.screen-edge-foot-left,
+.screen-edge-foot-right {
+  bottom: 0;
+  width: 50%;
+  height: 1px;
+  transform: scaleX(var(--edge-foot, 1));
+}
+
+.screen-edge-foot-left {
+  left: 0;
+  transform-origin: left;
+}
+
+.screen-edge-foot-right {
+  right: 0;
+  transform-origin: right;
+}
+
+/* Room around the frame for dust in the air above it and a halo beside it. */
+.screen-dust {
+  position: absolute;
+  z-index: 3;
+  left: -5%;
+  top: -22%;
+  width: 110%;
+  height: 134%;
+  pointer-events: none;
+}
+
+.screen-shield {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.screen-shield:focus-visible {
+  outline: 3px solid var(--signal);
+  outline-offset: 4px;
+}
+
+.screen[data-live] .screen-shield {
+  display: none;
+}
+
+.screen-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 2rem;
+  padding-top: 1rem;
+}
+
+.screen-hint {
+  font-size: 0.9rem;
+  color: var(--ink-mute);
+}
+
+.screen-pages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(1rem, 2.4vw, 2rem);
+}
+
+.screen-pages a {
+  padding-block: 0.6rem;
+  border-bottom: 1px solid transparent;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--ink-dim);
+  text-decoration: none;
+  transition: color 160ms var(--ease-stage), border-color 160ms var(--ease-stage);
+}
+
+.screen-pages a:hover,
+.screen-pages a[aria-current='page'] {
+  color: var(--ink);
+}
+
+.screen-pages a[aria-current='page'] {
+  border-bottom-color: var(--signal);
+}
+
+.screen-open,
 .entry-pair article > a,
 .contact-copy nav a {
   font-size: 0.95rem;
@@ -502,46 +722,10 @@ p {
   text-decoration: none;
 }
 
-.now-links a:hover,
+.screen-open:hover,
 .entry-pair article > a:hover,
 .contact-copy nav a:hover {
   text-decoration: underline;
-}
-
-/* The loop: three stations, numbered in reading order. */
-
-.loop {
-  list-style: none;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.loop li {
-  display: grid;
-  grid-template-columns: 2.4rem 1fr;
-  column-gap: 0.75rem;
-  padding-block: 1.35rem;
-  border-top: 1px solid var(--rule);
-}
-
-.loop-n {
-  grid-row: 1 / span 2;
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
-  font-size: 0.95rem;
-  color: var(--ink-mute);
-  padding-top: 0.2rem;
-}
-
-.loop h3 {
-  font-size: 1.12rem;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.loop p {
-  margin-top: 0.45rem;
-  font-size: 0.98rem;
 }
 
 /* ---------- The record: one ledger, every venture exactly once. ---------- */
@@ -790,7 +974,7 @@ p {
 /* ---------- Narrow viewports: one column, same order. ---------- */
 
 @media (max-width: 880px) {
-  .now-grid,
+  .now-head,
   .contact-grid {
     grid-template-columns: 1fr;
     gap: 2.5rem;
@@ -827,6 +1011,28 @@ p {
   }
 }
 
+@media (max-width: 680px) {
+  /* A phone gets athren.nl's own phone layout, in a portrait screen. */
+  .screen {
+    aspect-ratio: 10 / 16;
+    max-height: 78vh;
+    max-height: 78svh;
+  }
+
+  .screen-bar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .photo-pair {
+    grid-template-columns: 1fr;
+  }
+
+  .photo-pair img:last-child {
+    aspect-ratio: 4 / 5;
+  }
+}
+
 @media (max-width: 560px) {
   .primary-nav {
     display: none;
@@ -852,7 +1058,22 @@ p {
   }
 }
 
+@media (scripting: none) {
+  .screen-shield {
+    display: none;
+  }
+
+  .screen-glass iframe {
+    pointer-events: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce), (scripting: none) {
+  .screen-dust,
+  .screen-scan {
+    display: none;
+  }
+
   .film {
     height: auto;
   }

@@ -13,10 +13,12 @@
   one line of summary and the record link below, an honest progress rail on the right edge.
   FORM: Kenward film grammar, hand-rolled: 300svh sticky stage, one scroll listener writing CSS
   vars and shader uniforms, render-on-demand points, reduced-motion static cut in pure CSS.
-  Below the film: plain sections, one type scale, one spacing scale, no scroll reveals.
+  Below the film: plain sections, one type scale, one spacing scale, and one authored moment:
+  the film's dust returns and forms a screen with athren.nl live inside it. No word waits on it.
 */
 
 import Image from 'next/image';
+import AthrenScreen from './AthrenScreen';
 import BookCal from './BookCal';
 import FilmHero from './FilmHero';
 
@@ -58,48 +60,33 @@ export default function Home() {
           </figure>
         </section>
 
-        {/* What I am building, and the one rule underneath it. Every claim here
-            is on athren.nl already; nothing is promised ahead of the evidence. */}
+        {/* What I am building, and the rule underneath it. Every claim here is
+            on athren.nl already, and the screen under the words is athren.nl
+            itself, live, so the product speaks for itself and the copy does
+            not have to restate it. */}
         <section className="now" id="now" aria-labelledby="now-title">
-          <div className="frame now-grid">
+          <div className="frame now-head">
+            <h2 id="now-title">Software that prepares customs declarations, and files nothing.</h2>
             <div className="now-copy">
-              <h2 id="now-title">Software that does the work, then waits for your yes.</h2>
               <p>
-                I am building <a href="https://athren.nl">Athren</a>. It reads a product&apos;s
-                funnel, finds the step where the most people fall out, writes the experiment,
-                builds the variant inside the team&apos;s own codebase, and ships it once someone
-                approves it. Twenty experiments a month, and nothing goes live without a yes.
+                I am building <a href="https://athren.nl">Athren</a> with{' '}
+                <a href="https://athren.nl/team">Timothy Thomas</a>, for customs brokers in
+                Germany and the Netherlands. Their work arrives as email: an invoice, a packing
+                list, a bill of lading. Athren turns that into a prepared declaration, every
+                value from a document, a proposed commodity code, and a question for whatever
+                the invoice leaves out.
               </p>
               <p>
-                The rule underneath it has not changed across two products and a pivot: an agent
-                proposes, a person approves, and everything it does is reversible and on the
-                record. That is the part I am sure about. The rest is being tested one funnel at
-                a time, in the Antler ONE cohort that started this September.
+                The declarant still files, because whoever lodges a declaration answers for it,
+                AI or not. It is the rule I keep building around: software does the work, a
+                person decides. We are building it in the{' '}
+                <a href="https://www.antler.co/continental-europe">Antler ONE</a> cohort that
+                started this September.
               </p>
-              <div className="now-links">
-                <a href="https://athren.nl">athren.nl <span aria-hidden="true">↗</span></a>
-                <a href="https://www.antler.co/continental-europe">Antler ONE <span aria-hidden="true">↗</span></a>
-              </div>
             </div>
-
-            {/* The loop, numbered in reading order so the eye knows where to start. */}
-            <ol className="loop" aria-label="How Athren works">
-              <li>
-                <span className="loop-n" aria-hidden="true">1</span>
-                <h3>Observe</h3>
-                <p>Read-only at first. It reads the whole journey and finds the step losing the most people.</p>
-              </li>
-              <li>
-                <span className="loop-n" aria-hidden="true">2</span>
-                <h3>Propose</h3>
-                <p>It writes the experiment and builds the variant in the team&apos;s own components, behind a flag they already have.</p>
-              </li>
-              <li>
-                <span className="loop-n" aria-hidden="true">3</span>
-                <h3>Ship on approval</h3>
-                <p>Nothing goes live until a person says yes. Every change is reversible and attributed.</p>
-              </li>
-            </ol>
+          </div>
+          <div className="frame">
+            <AthrenScreen />
           </div>
         </section>
 
@@ -203,10 +190,10 @@ export default function Home() {
                     </article>
                     <article>
                       <Image
-                        src="/images/projects/hackaway-demo.jpg"
-                        alt="Weekly Shop Agent assembling a Picnic grocery cart"
-                        width={1920}
-                        height={1080}
+                        src="/images/me/ai-house-pitch.jpg"
+                        alt="Lucas pitching Weekly Shop Agent on stage at AI House Amsterdam"
+                        width={1330}
+                        height={748}
                         sizes="(max-width: 880px) 100vw, 27vw"
                       />
                       <h4>Weekly Shop Agent</h4>
@@ -232,16 +219,27 @@ export default function Home() {
           </div>
         </section>
 
+        {/* The award, and the interview after it, trophy in hand: two moments of
+            one contest, set at one height so the pair reads as a single band. */}
         <section className="photo-band" aria-label="TU/e Contest award photography">
           <figure>
-            <Image
-              src="/images/me/award.jpg"
-              alt="Lucas receiving the TU/e Contest First Runner-Up award"
-              width={2048}
-              height={1152}
-              sizes="100vw"
-            />
-            <figcaption className="frame">Receiving the First Runner-Up award, TU/e Contest 2026</figcaption>
+            <div className="photo-pair">
+              <Image
+                src="/images/me/award.jpg"
+                alt="Lucas receiving the TU/e Contest First Runner-Up award on stage"
+                width={2048}
+                height={1152}
+                sizes="(max-width: 680px) 100vw, 70vw"
+              />
+              <Image
+                src="/images/me/tue-interview.jpg"
+                alt="Lucas interviewed on camera, holding the TU/e Contest trophy"
+                width={1152}
+                height={1536}
+                sizes="(max-width: 680px) 100vw, 30vw"
+              />
+            </div>
+            <figcaption className="frame">Receiving the First Runner-Up award at the TU/e Contest 2026, then on camera with the trophy</figcaption>
           </figure>
         </section>
 

@@ -18,14 +18,17 @@ function draw() {
   const words = `${days[i][1]} ${i === N - 1 ? 'today' : 'on ' + date.format(new Date(days[i][0]))}`; if (tag.textContent !== words) tag.textContent = words; if (at < 0) pick.value = i; pick.setAttribute('aria-valuetext', words);
   const f = (i + .5) / N; tag.style.transform = `translateX(${f * cv.clientWidth - f * tag.offsetWidth}px)`;
 }
+function reach(off) {   // drawn once, never undrawn
+  if (drawn === 1 || !days.length) return; const f = Math.min(1, Math.max(0, (innerHeight * 1.22 - cv.getBoundingClientRect().bottom - off) / (innerHeight * .34))); if (f > drawn) { drawn = f; draw(); }
+}
 async function load() {
   const r = await fetch('/api/commits').catch(() => {}); if (!r?.ok) return; const { total, days: next } = await r.json(), from = bars, same = days[0]?.[0] === next[0][0], t0 = performance.now(), id = ++run;
-  days = next; pick.max = days.length - 1; $('.busy h2').setAttribute('aria-label', total.toLocaleString('en-US') + ' contributions'); box.hidden = false;
+  days = next; pick.max = days.length - 1; $('.busy h2').setAttribute('aria-label', total.toLocaleString('en-US') + ' contributions'); box.hidden = false; reach(0);
   (function grow(now) { const e = same && !calm ? ease((now - t0) / 1400) : 1; bars = days.map(([, n], i) => (e < 1 ? from[i] + (n - from[i]) * e : n)); draw(); if (e < 1 && id === run) requestAnimationFrame(grow); })(t0);
 }
 const show = (i) => { if (i !== at) { at = i; draw(); } };
 pick.oninput = () => show(+pick.value); pick.onblur = () => show(-1);
 year.onpointermove = (e) => { if (e.pointerType !== 'mouse') return; const r = year.getBoundingClientRect(); show(Math.min(days.length - 1, Math.max(0, Math.floor((e.clientX - r.left) / r.width * days.length)))); pick.value = at; };
 year.onpointerleave = (e) => { if (e.pointerType === 'mouse') show(-1); };
-addEventListener('glide', (e) => { if (drawn === 1 || !days.length) return; const b = cv.getBoundingClientRect().bottom + e.detail, f = Math.min(1, Math.max(0, (innerHeight * 1.22 - b) / (innerHeight * .34))); if (f > drawn) { drawn = f; draw(); } });   // drawn once, never undrawn
+addEventListener('glide', (e) => reach(e.detail));
 new ResizeObserver(draw).observe(cv); load(); setInterval(() => { if (!document.hidden) load(); }, 3e5); document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });

@@ -16,7 +16,7 @@ function reliefMap(G) { // the figure 2 between two branches, rounded like a str
 }
 function glyphMap(G, w, h, draw) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; draw(x, w, h); return G.texture(c, { internal: G.gl.R8, format: G.gl.RED }); }
 
-const LOOK = { back: { up: -19, fold: 9, photo: 0.28 }, talk: { up: -13, fold: 3, photo: 0.75 }, portrait: { up: -14, fold: 2, photo: 0.8 } };
+const LOOK = { back: { up: -19, fold: 9, photo: 0.28, back: 0.35 }, talk: { up: -13, fold: 3, photo: 0.75, back: 0.85 }, portrait: { up: -14, fold: 2, photo: 0.8, back: 0.4 } };
 export async function createStage(canvas) {
   const G = makeGL(canvas); if (!G) return null; const { gl, view } = G, A = 'assets/', P = '../_shared/photos/';
   const run = { engrave: G.program(S.ENGRAVE), wave: G.program(S.WAVE), ground: G.program(S.GROUND), rose: G.program(S.GUILLOCHE, S.GUILLOCHE_V), marks: G.program(S.MARKS), medal: G.program(S.MEDAL), fan: G.program(S.FAN), print: G.program(S.PRINT), key: G.program(S.KEY) };

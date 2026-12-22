@@ -32,7 +32,7 @@ const T = []; { let y = 0; ORDER.forEach((id, i) => { T.push([y, y += HOLD[i]]);
 const LEN = T.at(-1)[1];
 const secs = Object.fromEntries(ORDER.map((id) => [SC[id].sec, document.getElementById(SC[id].sec)]));
 
-const F = createField($('#field'));
+let F = null; try { F = createField($('#field')); } catch (e) { console.warn(e); } // without WebGL the page is plain sections
 const S = { a: 'hero', b: 'antler', p: 0, intro: 0, time: 0, rings: new Float32Array(16), light: [0, 0, .4], lens: { x: 0, y: 0, r: 0 }, origin: null, lines: null };
 let VW = innerWidth, VH = innerHeight, dpr = 1, dirty = true, over = null, scroll = 0, bias = 0, lastMove = 0;
 
@@ -55,20 +55,22 @@ function place(targets) { // [x, y, r, ink], every target gets the dots nearest 
 function atHome(mask, r = -1) { const N = F.N, out = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const x = F.home[i * 2], y = F.home[i * 2 + 1]; out[i * 4] = x; out[i * 4 + 1] = y; out[i * 4 + 2] = mask(x, y) ? 0 : r; } return out; }
 
 const mc = document.createElement('canvas'), mx = mc.getContext('2d', { willReadFrequently: true });
-function maskOf(sec, pad) { // type keeps its exact outline free, blocks keep their box free
+function maskOf(sec, pad, points) { // type keeps its exact outline free, blocks keep their box free
   const q = .5; mc.width = Math.ceil(F.W * q); mc.height = Math.ceil(F.H * q); mx.setTransform(dpr * q, 0, 0, dpr * q, 0, 0); mx.lineJoin = 'round';
   for (const el of [...$$('[data-keep]', sec), $('#nav')]) {
     if (el.dataset.keep !== 'type') { const b = el.getBoundingClientRect(); mx.fillRect(b.left - pad, b.top - pad, b.width + pad * 2, b.height + pad * 2); continue; }
     const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), rg = document.createRange();
     for (let n; (n = w.nextNode());) { if (!n.data.trim()) continue; const cs = getComputedStyle(n.parentElement); rg.selectNodeContents(n); const b = rg.getBoundingClientRect(); mx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; mx.letterSpacing = cs.letterSpacing; const m = mx.measureText(n.data), base = b.top + (b.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent; mx.lineWidth = pad * 1.7; const s = n.data.replace(/^\s+/, ''); mx.strokeText(s, b.left, base); mx.fillText(s, b.left, base); }
   }
+  for (const [x, y] of points) mx.fillRect(x / dpr - pad * 1.2, y / dpr - pad * 1.2, pad * 2.4, pad * 2.4);
   const d = mx.getImageData(0, 0, mc.width, mc.height).data, w = mc.width, h = mc.height;
   return (x, y) => { const X = x * q | 0, Y = y * q | 0; return X >= 0 && Y >= 0 && X < w && Y < h && d[(Y * w + X) * 4 + 3] > 100; };
 }
 function field10k(mask, near, cut) { // exactly 10,000: the special dots get cut[0] x cut[1] cells to themselves
   const n = cut[2], cells = (g) => { const o = [], c = Math.floor(F.W / g), r = Math.floor(F.VH / g), ox = (F.W - (c - 1) * g) / 2, oy = (F.VH - (r - 1) * g) / 2, bx = Math.round((near[0] - ox) / g), by = Math.round((near[1] - oy) / g); o.at = [ox + (bx + (cut[0] - 1) / 2) * g, oy + (by + (cut[1] - 1) / 2) * g]; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) { if (x >= bx && x < bx + cut[0] && y >= by && y < by + cut[1]) continue; const X = ox + x * g, Y = oy + y * g; if (!mask(X, Y)) o.push([X, Y, g * .25, 0]); } return o; };
   let lo = 2, hi = 60; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (cells(m).length >= 10000 - n) lo = m; else hi = m; }
-  const o = cells(lo), at = o.at; o.length = 10000 - n; return { list: o, at, g: lo };
+  const o = cells(lo), at = o.at, d = (c) => Math.hypot(c[0] - at[0], c[1] - at[1]); o.sort((a, b) => d(b) - d(a)); o.length = 10000 - n; // what is left over makes room round the special dots
+  return { list: o, at, g: lo };
 }
 const box = (el) => { const b = el.getBoundingClientRect(); return [b.left * dpr, b.top * dpr, b.width * dpr, b.height * dpr]; };
 const cover = (id, x0, y0) => { const [cx, cy] = SC[id].at, r = SC[id].ratio, W = F.W - x0, H = F.VH - y0, h = Math.max(H * 1.02, W / r), w = h * r; return [clamp(x0 + W / 2 - cx * w, F.W - w, x0), clamp(y0 + H / 2 - cy * h, F.VH - h, y0), w, h]; };
@@ -103,10 +105,10 @@ function layout() {
   for (const id of ORDER) {
     const s = SC[id], sec = secs[s.sec]; if (STILL) scrollTo(0, scrollY + sec.getBoundingClientRect().top);
     const lines = $$('[data-line]', sec).flatMap((e) => { const b = e.getBoundingClientRect(); return [b.top * dpr, b.bottom * dpr]; }), say = $('.say', sec)?.getBoundingClientRect(), below = say ? (say.bottom + VW * .022) * dpr : 0;
-    const g = guides[id] = { y: id === 'hero' ? lines : [lines[0], lines[1], H - M, H - M], x: [M, W - M], c: null }, mask = maskOf(sec, pad), text = say && [say.left - pad * 3, say.top - pad * 2, Math.max(...$$('.say>*', sec).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; })) + pad * 2, say.bottom + pad * 2].map((v) => v * dpr); s.keep = text || null;
+    const g = guides[id] = { y: id === 'hero' ? lines : [lines[0], lines[1], H - M, H - M], x: [M, W - M], c: null }, mask = maskOf(sec, pad, g.x.flatMap((x) => g.y.map((y) => [x, y]))), text = say && [say.left - pad * 3, say.top - pad * 2, Math.max(...$$('.say>*', sec).map((e) => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right; })) + pad * 2, say.bottom + pad * 2].map((v) => v * dpr); s.keep = text || null;
     if (id === 'antler') {
       const f = field10k(mask, [W * (phone ? .5 : .6), H * (phone ? .66 : .6)], [5, 3, 2]), r = f.g * 1.12; f.list.push([f.at[0] - f.g * 1.2, f.at[1], r, 1], [f.at[0] + f.g * 1.2, f.at[1], r, 1]);
-      g.c = s.pair = f.at; s.count = f.list.length; F.setScene(id, s, place(f.list));
+      s.pair = f.at; s.count = f.list.length; F.setScene(id, s, place(f.list));
     } else if (id === 'contest') {
       const cols = phone ? 7 : 14, rows = 70 / cols, top = Math.max(below, phone ? H * .36 : H * .43), gx = (W - M * 2) / cols, gy = (H - M - top) / rows, big = Math.min(gx, gy) * .5, list = [];
       for (let k = 0; k < 70; k++) list.push([M + gx * (k % cols + .5), top + gy * (Math.floor(k / cols) + .5), big * Math.pow(1 - k / 69 * .9, .8), k === 1 ? 1 : 0]);
@@ -118,7 +120,7 @@ function layout() {
       let r = null; s.fade = null;
       if (id === 'hero' && s.ratio) { const k = (phone ? Math.min(H * .66, W * 1.5) : H * .925) / 505; r = [W * (phone ? .5 : .536) - 761 * k, H - 692 * k, 1102 * k, 713 * k]; }
       else if (id === 'contact' && s.ratio) { const k = (phone ? Math.min(H - below, W * 1.12) : H * .93) / 752; r = [W * (phone ? .5 : .755) - 366 * k, H - 798 * k, 800 * k, 800 * k]; }
-      else if (s.at && s.ratio) { const x0 = phone ? 0 : W * .47, y0 = phone ? below : 0; r = cover(id, x0, y0); s.fade = phone ? [-2, -1, y0, y0 + H * .05] : [x0, x0 + W * .1, -2, -1]; }
+      else if (s.at && s.ratio) { const x0 = phone ? 0 : W * .48, y0 = phone ? below : 0; r = cover(id, x0, y0); s.fade = phone ? [-2, -1, y0, y0 + H * .05] : [x0, x0 + W * .1, -2, -1]; }
       else if (id === 'recallA' || id === 'recallB') { const k = keyTone($$('.key', sec).map(box), id === 'recallA' ? 'opt' : 'tab'); if (s.tone) F.gl.deleteTexture(s.tone); s.tone = k.tex; r = k.rect; }
       else if (id === 'work') { const c = folders.composite(W, H, dpr); if (s.tone) F.gl.deleteTexture(s.tone); s.tone = F.texture(c); r = [0, 0, W, H]; }
       s.rect = r; F.setScene(id, s, atHome(mask, id === 'hero' || id === 'contact' ? -1 : -2));
@@ -154,7 +156,7 @@ const secOf = (id) => SC[id].sec; let here = null;
 function text(a, b, p) { // the old block is gone before the new one comes, and the new one never waits half way
   const sa = secOf(a), sb = secOf(b), flood = SC[a].ground !== SC[b].ground, on = sa === sb ? sa : p < (flood ? .3 : .4) ? sa : p > (flood ? .84 : .52) ? sb : null;
   if (on !== shown) { shown = on; for (const id in secs) secs[id].classList.toggle('on', id === on); }
-  const now = p < .5 ? sa : sb, sc = p < .5 ? a : b; if (sc !== hereScene) { hereScene = sc; for (const f of onScene) f(sc); } if (now !== here) { here = now; nav(); }
+  const now = (p < .5 ? sa : sb) ?? 'work', sc = p < .5 ? a : b; if (sc !== hereScene) { hereScene = sc; for (const f of onScene) f(sc); } if (now !== here) { here = now; nav(); }
 }
 let shown = null, hereScene = null;
 const onScene = [];

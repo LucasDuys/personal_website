@@ -77,7 +77,7 @@ export function solid(color, k = .5, spec = .05, broad = 28) {
   return new T.ShaderMaterial({ uniforms: { ...bend0(), uC: { value: hex(color) }, uK: { value: k }, uS: { value: spec }, uE: { value: broad } }, vertexShader: VERT,
     fragmentShader: `uniform vec3 uC; uniform float uK,uS,uE; varying vec3 vN,vW,vL; varying float vF; ${LIGHT}
     void main(){ vec3 n=normalize(vN); vec3 h=normalize(normalize(vec3(-.4,.7,.6))+normalize(cameraPosition-vW));
-    vec3 c=uC*lit(n,uK)+uS*pow(max(dot(n,h),0.),uE); c+=(hash(floor(gl_FragCoord.xy))-.5)*.008; gl_FragColor=vec4(c,1.); }` });
+    vec3 c=uC*lit(n,uK)+mix(uC,vec3(1.),.35)*uS*pow(max(dot(n,h),0.),uE); c+=(hash(floor(gl_FragCoord.xy))-.5)*.008; gl_FragColor=vec4(c,1.); }` });
 }
 
 /** Frosted front pocket: what lies inside glows through, blurred, from a quarter-size picture of the cards alone. */
@@ -119,7 +119,7 @@ export function sheetGeo(w, h, r = .1, t = .014, cols = 12, mid = 8) {
 const PAPER_F = `uniform sampler2D uMap,uBack; uniform vec4 uUv,uUvB; uniform vec3 uP,uPB; uniform float uM,uMB,uB,uGl; uniform vec2 uSz; varying vec3 vN,vW,vL; varying float vF; ${LIGHT}
 void main(){ vec3 n=normalize(vN); vec3 c; vec2 hb=uSz*.5-uB, e=hb-abs(vL.xy); float d=min(e.x,e.y), m=clamp(d/fwidth(d)+.5,0.,1.); vec2 q=vL.xy/(2.*hb);
  vec3 a=texture2D(uMap,q*uUv.xy+uUv.zw).rgb, b=texture2D(uBack,vec2(-q.x,q.y)*uUvB.xy+uUvB.zw).rgb;
- if(vF>.5) c=mix(uP,a,m*uM); else if(vF<-.5) c=mix(uPB,b,m*uMB); else c=mix(uP,vec3(1.),.4)*.93;
+ if(vF>.5) { c=mix(uP,a,m*uM); if(uB<.001) c*=1.-.13*smoothstep(.022,.008,d); } else if(vF<-.5) c=mix(uPB,b,m*uMB); else c=mix(uP,vec3(1.),.4)*.93;
  c*=lit(n,.42); vec3 h=normalize(normalize(vec3(-.5,.8,.52))+normalize(cameraPosition-vW));
  c+=uGl*(pow(max(dot(n,h),0.),26.)*.55-.02); c+=(hash(floor(gl_FragCoord.xy))-.5)*.01; gl_FragColor=vec4(c,1.); }`;
 const blank = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;

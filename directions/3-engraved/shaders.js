@@ -30,7 +30,7 @@ void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 p = rect.xy 
 
 // A person, drawn only with lines. A = dark, B = light; whatever the ink, the picture stays positive.
 export const ENGRAVE = `
-uniform sampler2D tone, edge, form, hair; uniform vec4 box, crop; uniform float glow; uniform vec3 A, B, lamp;
+uniform sampler2D tone, edge, form, hair; uniform vec4 box, crop; uniform float glow, back; uniform vec3 A, B, lamp;
 uniform float up, fold, photo, rows, rise, flat0, flat1, hf, paper; uniform float top; uniform vec4 keep; // keep: rules run out before the words (left, taper) and round the edge of the area (right, taper)
 uniform vec2 focus;
 void main(){
@@ -50,8 +50,9 @@ void main(){
   float t0 = texture(tone, uv).r; vec2 ld = l.xy*s*3.2/box.zw; float em = texture(tone, uv + ld).r - texture(tone, uv - ld).r;
   float dif = sat(dot(n, l)*1.05 - .12), rim = pow(sat(1.-n.z), 1.5)*sat(dot(normalize(n.xy+1e-4), normalize(l.xy+1e-4))+.2);
   float v = mix((t0-.3)*1.35, t0*dif*1.75 - .03, 1.-photo) - em*1.5 + rim*.35;
-  v = clamp(v, .05, .86);
-  float vh = clamp((t0-.27)*1.75*(.5 + .85*dif) + .09 + rim*.25 - em*.8, .05, .92);
+  // a second light behind him keeps the far edge clear of the ground
+  vec2 gd = normalize(vec2(dFdx(dm), -dFdy(dm)) + 1e-5); float be = back*exp(-max(dm, 0.)/(17.*s))*sat(dot(-gd, vec2(.96, -.28))*1.4 - .1); v = clamp(max(v, be), .05, .80);
+  float vh = clamp(max((t0-.27)*1.75*(.5 + .85*dif) + .09 + rim*.25 - em*.8, be*.7), .05, .88);
   // two sets of rules: the full set only comes in where he is
   float inn = m*a, lineNo = floor(p.y/R.y*rows*.5+.5), h0 = hash(lineNo), run = ss(keep.x, keep.x + keep.y, p.x - h0*keep.y*1.1)*(1.-ss(keep.z - keep.w, keep.z, p.x + h0*keep.w*.8))*ss(top, top + R.y*.05, p.y + h0*R.y*.02);
   // the rules of the ground run out in points before they reach the words
@@ -159,7 +160,7 @@ export const KEY = `
 uniform vec4 box; uniform float down, u, rows; uniform sampler2D glyph; uniform vec3 A, B, lamp;
 float rb(vec2 q, vec2 b, float r){ q = abs(q) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float top(vec2 p){ vec2 q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), k = -rb(q + vec2(0., 10.*u), box.zw*.5 - vec2(44., 40.)*u, 34.*u); float dish = dot(q/box.zw, q/box.zw)*.32; return (.55*ss(0., 16.*u, d) + (1.-dish)*ss(-3.*u, 26.*u, k)*(1.-.62*down)); }
-void main(){ vec2 p = px(), q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), h = top(p), e = 1.5*u; vec2 uv = (q + vec2(0., 12.*u))/box.zw + .5; float G = cubic(glyph, clamp(uv, 0., 1.)).r;
+void main(){ vec2 p = px(), q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), h = top(p), e = 1.5*u; vec2 uv = (q + vec2(0., 20.*u))/box.zw + .5; float G = cubic(glyph, clamp(uv, 0., 1.)).r;
   vec3 n = normalize(vec3(-(top(p+vec2(e,0)) - top(p-vec2(e,0)))/(2.*e)*30.*u, -(top(p+vec2(0,e)) - top(p-vec2(0,e)))/(2.*e)*30.*u, 1.)), l = normalize(vec3(lamp.xy - p, lamp.z)); float dif = sat(dot(n, l)), v = clamp(pow(dif, 1.6)*.92, .06, .94);
   float ph = (p.y - box.y)/box.w*rows + h*4.2 + press(p)*1.2, L = rule(ph, v*.8*(1.-G), grad(ph)), m = sat(d*D + .5); L = max(L, ss(.35, .65, G)); G = 0.;
   float sd = max(0., rb(q - vec2(0., 24.*u), box.zw*.5 - 8.*u, 50.*u)), s = .36*exp(-pow(sd/(26.*u), 2.)); vec3 c = mix(A, B, L); lay(vec4(c*m, m + (1.-m)*s)); }`;

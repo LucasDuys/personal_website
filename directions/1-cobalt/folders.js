@@ -29,7 +29,7 @@ function printer(canvas, img, ink, pitchCss) {
 
 export function initFolders(app) {
   const host = document.querySelector('#folders'), dlg = document.querySelector('#open'), work = document.querySelector('#work'), small = () => innerWidth <= 800;
-  const pitch = () => (small() ? 4 : Math.max(4, innerWidth / 2560 * 7)), loads = [];
+  const pitch = () => (small() ? 4 : Math.max(4, innerWidth / 2560 * 5.4)), loads = [];
   const list = DATA.map((f, i) => {
     const b = el('button', 'folder'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); const n = Math.max(1, f.pics.length);
     b.style.cssText = `--i:${i};--n:${n};--n1:${n === 1 ? 1 : 0};--c1:${f.c1};--c2:${f.c2};--fg:${f.fg};--t0:${f.tab[0]}%;--t1:${f.tab[1]}%`;
@@ -46,7 +46,7 @@ export function initFolders(app) {
 
   let cur = null, shots = [], main = 0;
   function slots() { // the chosen picture as large as the sheet allows, the others in a strip under it
-    const W = innerWidth, H = dlg.clientHeight || innerHeight, u = parseFloat(getComputedStyle(host).paddingLeft) || 16, m = small() ? 16 : u, n = shots.length, say = dlg.querySelector('.say').getBoundingClientRect(); if (!n) return [];
+    const W = innerWidth, H = dlg.clientHeight || innerHeight, u = parseFloat(getComputedStyle(host).paddingLeft) || 16, m = small() ? 16 : u, n = shots.length, sb = dlg.querySelector('.say').getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(dlg.querySelector('h2')); const say = { top: sb.top, bottom: sb.bottom, right: Math.max(sb.right, rg.getBoundingClientRect().right) }; if (!n) return [];
     const x0 = small() ? m : say.right + m, fw = W - x0 - m, gap = m * .4, top = small() ? say.bottom + m : say.top, strip = n > 1 ? (small() ? 54 : Math.min(H * .15, (fw - gap * (n - 2)) / (n - 1) * .56)) : 0, room = H - top - m - (strip ? strip + gap : 0);
     const ar = 1538 / 860, w = Math.min(fw, room * ar), h = w / ar, y0 = top, sw = strip * ar; let k = 0;
     return shots.map((s, i) => i === main ? [W - m - w, y0, w, h] : [W - m - w + (sw + gap) * k++, y0 + h + gap, sw, strip]);

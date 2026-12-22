@@ -17,11 +17,11 @@ section.light{color:var(--black)}
 section.on{pointer-events:auto}
 
 /* one text block: same place, same size, in every section. It swaps in one go. */
-.say{position:absolute;left:var(--m);top:var(--top);width:var(--tw)}
+.say{position:absolute;left:var(--m);top:var(--top);width:fit-content;max-width:var(--tw)}
 h2,.name{font-weight:850;letter-spacing:-.062em;line-height:.9;text-box:trim-both cap alphabetic;white-space:nowrap}
-h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
+h2{font-size:calc(var(--u)*9.8);margin-left:-.034em}
 .say p,#now p{font-size:calc(var(--u)*2.3);font-weight:650;line-height:1.14;letter-spacing:-.028em;text-wrap:pretty;text-box:trim-both cap alphabetic}
-.say p,.say ul{margin-top:calc(var(--u)*2.8)}
+.say p,.say ul{margin-top:calc(var(--u)*3.1)}
 .say p{max-width:20.4em}
 .name{position:absolute;font-size:calc(var(--u)*15.6);left:var(--m);top:var(--m);margin-left:-.055em}
 .name.last{left:auto;top:auto;right:var(--m);bottom:calc(var(--m) + var(--u)*2.4);margin:0 .035em 0 0}
@@ -35,13 +35,14 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 #nav a[aria-current]{color:var(--black)}
 #nav .mark{position:absolute;left:3px;top:3px;height:calc(100% - 6px);width:1px;transform-origin:0 0;background:var(--white);transition:transform .42s var(--ease)}
 @media (hover:hover){#nav a:not([aria-current]):hover{color:#9FB2F5}}
+html:has(dialog[open]) #nav{visibility:hidden}
 #nav a:focus-visible{outline-color:#9FB2F5;outline-offset:-4px}
 
 /* Recall */
 .key,.plate{opacity:0;transition:opacity .09s linear,transform 0s .1s}
 .on .key,.on .plate{opacity:1;transition:opacity .18s .06s linear,transform .55s .04s var(--ease)}
 .key{position:relative;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.key b{position:absolute;left:9%;bottom:8.5%;font-size:calc(var(--u)*2);line-height:1;letter-spacing:-.03em;font-weight:800;color:var(--white)}
+.key b{position:absolute;left:9%;bottom:8.5%;font-size:calc(var(--u)*2);line-height:1;letter-spacing:-.03em;font-weight:800;color:var(--white);background:var(--cobalt);padding:.2em .3em .3em;margin:0 0 -.3em -.3em}
 #opt{position:absolute;left:var(--m);bottom:var(--m);width:calc(var(--u)*22);height:calc(var(--u)*22)}
 .plate{position:absolute;background:var(--pale);color:var(--black);right:var(--m);bottom:var(--m);top:var(--top);left:calc(var(--m) + var(--u)*50);transform:translateY(calc(var(--u)*2.4));display:flex;flex-direction:column}
 .on .plate{transform:none}
@@ -49,7 +50,7 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 .chat header b{font-weight:850}
 .plate img{width:calc(var(--u)*4.6);height:auto}
 #msgs{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:calc(var(--u)*.5);padding:calc(var(--u)*1.5);overflow:hidden;min-height:0}
-#msgs li{max-width:84%;padding:.6em .8em .64em;font-size:max(17px,calc(var(--u)*1.5));line-height:1.2;letter-spacing:-.02em;font-weight:600;background:var(--white);align-self:flex-start;animation:pop .32s var(--ease) both;transform-origin:0 100%}
+#msgs li{max-width:84%;padding:.6em .8em .64em;font-size:max(17px,calc(var(--u)*1.75));line-height:1.18;letter-spacing:-.024em;font-weight:650;background:var(--white);align-self:flex-start;animation:pop .32s var(--ease) both;transform-origin:0 100%}
 #msgs li.me{align-self:flex-end;background:var(--cobalt);color:var(--white);transform-origin:100% 100%}
 @keyframes pop{from{transform:scale(.6);opacity:0}}
 #reply{display:grid;grid-template-columns:1fr auto;align-items:stretch;background:var(--white);border:calc(var(--u)*.14 + 1px) solid var(--cobalt)}
@@ -64,7 +65,7 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 .prompt{padding:calc(var(--u)*1.5);justify-content:space-between}
 #ask{flex:1;outline-offset:calc(var(--u)*.4);margin:calc(var(--u)*2) 0;font-size:calc(var(--u)*4.1);font-weight:800;line-height:1.08;letter-spacing:-.045em;caret-color:var(--cobalt);text-wrap:pretty;cursor:text;overflow:hidden}
 #ask mark{background:none;color:var(--cobalt);text-decoration:underline dotted;text-decoration-thickness:.07em;text-underline-offset:.12em}
-#ask a{display:inline-block;background:var(--cobalt);color:var(--white);padding:.08em .22em .14em;margin:.04em 0;animation:pop .34s var(--ease) both;transform-origin:0 100%;cursor:pointer}
+#ask a{display:inline-block;background:var(--cobalt);color:var(--white);padding:.08em .22em .14em;margin:.14em 0 .06em;animation:pop .34s var(--ease) both;transform-origin:0 100%;cursor:pointer}
 #ask a small{font:400 .38em/1.2 Mono,monospace;letter-spacing:-.02em;display:block;margin-top:.15em}
 #ask a:hover{background:var(--black)}
 .prompt .btn{align-self:flex-end;height:calc(var(--u)*3.8)}
@@ -79,12 +80,12 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 .f-back,.f-front{left:0;right:0;bottom:-6%}
 .f-back{top:calc(var(--u)*9);background:var(--c2);clip-path:polygon(var(--t0) 0,var(--t1) 0,calc(var(--t1) + 4.5%) calc(var(--u)*2.2),100% calc(var(--u)*2.2),100% 100%,0 100%,0 calc(var(--u)*2.2),calc(var(--t0) - 4.5%) calc(var(--u)*2.2))}
 .f-front{top:calc(var(--u)*18.8);background:var(--c1);z-index:20;transform-origin:50% 100%;transition:transform .5s var(--spring);padding:calc(var(--u)*1.6) calc(var(--u)*1.4)}
-.f-front strong{display:block;font-size:calc(var(--u)*3.6);line-height:.94;letter-spacing:-.052em;font-weight:850;white-space:nowrap}
+.f-front strong{display:block;font-size:calc(var(--u)*3.25);line-height:.94;letter-spacing:-.052em;font-weight:850;white-space:nowrap}
 .f-front em{display:block;font-style:normal;margin-top:calc(var(--u)*.85);font-size:max(16px,calc(var(--u)*1.3));font-weight:650;letter-spacing:-.022em;line-height:1.2}
 .cards{left:5%;right:5%;top:calc(var(--u)*12.2);height:calc(var(--u)*12.6)}
-.card{position:absolute;inset:0;display:block;overflow:hidden;background:var(--white);transform-origin:50% 100%;transform:translateY(calc(var(--j)*var(--u)*-.6)) scale(calc(1 - var(--j)*.035));z-index:calc(10 - var(--j));transition:transform .62s var(--spring)}
+.card{position:absolute;inset:0;display:block;overflow:hidden;background:var(--white);box-shadow:0 0 0 calc(var(--u)*.06 + 1px) var(--c2);transform-origin:50% 100%;transform:translateY(calc(var(--j)*var(--u)*-.55)) scale(calc(1 - var(--j)*.03));z-index:calc(10 - var(--j));transition:transform .62s var(--spring)}
 .card img,.card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
-.card.type{background:var(--c1);color:var(--fg);padding:5%;font-size:calc(var(--u)*2.7);font-weight:850;letter-spacing:-.045em;line-height:.98;box-shadow:inset 0 0 0 calc(var(--u)*.16 + 1px) var(--fg)}
+.card.type{background:var(--c1);color:var(--fg);padding:5%;font-size:calc(var(--u)*2.15);font-weight:800;letter-spacing:-.04em;line-height:1.02;box-shadow:inset 0 0 0 calc(var(--u)*.16 + 1px) var(--fg)}
 .folder.fan .card{transform:translate(calc((var(--j) - (var(--n) - 1)/2)*var(--u)*2.6),calc(var(--u)*-6.2 + (var(--j) - (var(--n) - 1)/2)*(var(--j) - (var(--n) - 1)/2)*var(--u)*.5)) rotate(calc((var(--j) - (var(--n) - 1)/2)*6.5deg + var(--n1)*-4deg)) scale(.9)}
 .folder.fan .f-front{transform:perspective(calc(var(--u)*60)) rotateX(-13deg)}
 .folder:focus-visible .f-front{outline:calc(var(--u)*.16 + 2px) solid var(--fg);outline-offset:calc(var(--u)*-.6 - 2px)}
@@ -92,14 +93,14 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 /* an open folder: the same text block, the pictures beside it */
 #open{position:fixed;inset:0;width:100vw;height:100svh;max-width:none;max-height:none;border:0;background:none;color:var(--black);overflow:clip}
 #open::backdrop{background:none}
-#open .say{width:calc(var(--u)*40)}#open .say>*{opacity:1;transform:none}
+#open .say{max-width:calc(var(--u)*40)}#open .say>*{opacity:1;transform:none}
 #open h2.long{font-size:calc(var(--u)*7.4)}
 #open .say p+p{margin-top:calc(var(--u)*1.7)}
 #open .links{display:flex;flex-wrap:wrap;gap:calc(var(--u)*.6);margin-top:calc(var(--u)*2.6)}
 #open .links a{background:var(--cobalt);color:var(--white);font-weight:800;font-size:max(17px,calc(var(--u)*1.55));letter-spacing:-.03em;line-height:1;padding:.85em 1em;transition:background .15s}
 @media (hover:hover){#open .links a:hover,#open .close:hover{background:var(--black)}}
 #open .close{position:absolute;right:var(--m);top:var(--m);background:var(--cobalt);color:var(--white);font-size:max(16px,calc(var(--u)*.96));font-weight:700;letter-spacing:-.02em;line-height:1;padding:.82em 1.15em;z-index:40;transition:background .15s}
-.shot{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--white);cursor:pointer;transition:transform .7s var(--ease)}
+.shot{position:absolute;left:0;top:0;transform-origin:0 0;overflow:hidden;background:var(--white);box-shadow:0 0 0 2px #B9C5EE;cursor:pointer;transition:transform .7s var(--ease)}
 .shot[aria-current]{cursor:default}
 .shot img,.shot canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .shot:focus-visible{outline-offset:-8px;outline-color:var(--marigold)}
@@ -132,7 +133,7 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
   .cards{left:50%;right:16px;top:10px;height:calc(var(--u)*25)}
   .card.type{font-size:calc(var(--u)*8)}
   .folder.fan .card{transform:translate(calc((var(--j) - (var(--n) - 1)/2)*16px),-46px) rotate(calc((var(--j) - (var(--n) - 1)/2)*6deg - 3deg)) scale(.95)}
-  #open .say{width:var(--tw)}#open h2.long{font-size:calc(var(--u)*13.6)}#open .say p+p{margin-top:12px}#open .links{margin-top:18px;gap:8px}#open .close{padding:.8em 1em;font-size:17px}
+  #open .say{max-width:var(--tw)}#open h2.long{font-size:calc(var(--u)*13.6)}#open .say p+p{margin-top:12px}#open .links{margin-top:18px;gap:8px}#open .close{padding:.8em 1em;font-size:17px}
   #contact ul{gap:14px}#contact li a{font-size:calc(var(--u)*7.6);padding:4px 0}#contact li a.book{font-size:calc(var(--u)*5.4);margin-top:4px;padding:.85em 1em}
 }
 
@@ -141,7 +142,8 @@ h2{font-size:calc(var(--u)*9.8);margin-left:-.05em}
 /* reduced motion: every section is a composed still, in normal flow */
 .still #field{display:none}
 .still #stage{position:static;height:auto;overflow:visible}
-.still section{position:relative;inset:auto;height:100svh;pointer-events:auto;overflow:clip;background:var(--bg)}
+.still section{position:relative;inset:auto;height:100svh;pointer-events:auto;overflow:clip;background:var(--bg,var(--cobalt))}
+.still section.light{background:var(--bg,var(--white))}
 .still section>canvas.print{position:absolute;inset:0;width:100%;height:100%}
 .still :is(.say>*,.name,#now p,.key,.plate,.folder){opacity:1;transform:none}
 .still *{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important}

@@ -8,11 +8,11 @@ export const mix = (a, b, t) => a + (b - a) * t;
 export function rng(a) { return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
 export const U = {
-  uT: { value: 0 }, uPx: { value: 0.0004 }, uOn: { value: 0 }, uOff: { value: 0 }, uAmb: { value: 1 }, uSign: { value: 0 }, uBlue: { value: 0 },
+  uT: { value: 0 }, uPx: { value: 0.0004 }, uOn: { value: 0 }, uOff: { value: 0 }, uAmb: { value: 1 }, uSign: { value: 0 }, uTwo: { value: 0 },
   uPtr: { value: V3(0, -99, 0) }, uPtrA: { value: 0 }, uRip: { value: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -99)) },
 };
 export const GL = /* glsl */`
-uniform float uT, uPx, uOn, uOff, uAmb, uSign, uBlue, uPtrA; uniform vec3 uPtr; uniform vec4 uRip[8];
+uniform float uT, uPx, uOn, uOff, uAmb, uSign, uTwo, uPtrA; uniform vec3 uPtr; uniform vec4 uRip[8];
 const vec3 MID = vec3(.0070,.0110,.0452), SAF = vec3(.888,.440,.030), POW = vec3(.521,.694,.855), COB = vec3(.018,.080,.400), FOG = vec3(.0022,.0036,.0125);
 vec3 fogged(vec3 c, float d){ return mix(FOG, c, exp(-pow(max(d,0.)*.0062, 1.7))); }
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
@@ -64,17 +64,11 @@ export function render() {
   renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
 export const info = () => renderer.info;
+// where a point of the page lies on the plane z of the world, for the camera as it stands
+const N0 = V3(), D0 = V3(); export function onPlane(x, y, z) { N0.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera); D0.subVectors(N0, camera.position); return V3().copy(camera.position).addScaledVector(D0, (z - camera.position.z) / D0.z); }
+export function toScreen(v) { N0.copy(v).project(camera); return [(N0.x + 1) / 2 * W, (1 - N0.y) / 2 * H]; }
 
-// Puts an HTML element of (w x h) css px exactly on a plane of the world: origin top left, sx = metres per css px.
-const M = new THREE.Matrix4(), VP = new THREE.Matrix4(), T = new THREE.Matrix4();
-export function pin(el, obj, sx, ox, oy) {
-  obj.updateWorldMatrix(true, false);
-  VP.set(W / 2, 0, 0, W / 2, 0, -H / 2, 0, H / 2, 0, 0, 1, 0, 0, 0, 0, 1);
-  T.set(sx, 0, 0, ox, 0, -sx, 0, oy, 0, 0, 1, 0, 0, 0, 0, 1);
-  M.copy(VP).multiply(camera.projectionMatrix).multiply(camera.matrixWorldInverse).multiply(obj.matrixWorld).multiply(T); const e = M.elements;
-  // the z row does not matter to a flat page
-  e[2] = e[6] = e[14] = 0; e[10] = 1; el.style.transform = 'matrix3d(' + e.map((x) => +x.toFixed(9)).join(',') + ')'; return e[15];
-}
+
 const texLoader = new THREE.TextureLoader();
 export function tex(url, srgb = true) { return new Promise((ok, no) => texLoader.load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no)); }
 export const upload = (t) => renderer.initTexture(t);

@@ -132,9 +132,9 @@ void main(){ float id=float(gl_InstanceID), s1=hash(vec2(id,1.)), s2=hash(vec2(i
  vec2 sz=uSz*(.82+.36*s2)*mix(1.,uTwo,two)*smoothstep(0.,.06,t); vec3 l=vec3(position.xy*sz,0.);
  if(position.z<.5){ float h=max(z-.012-id*.000022,0.); vec2 pd=sz+.03+.2*h; vec2 q=position.xy*pd; vP=q; vI=vec4(sz,h,two); vH=0.; vec3 w=vec3(xy+rot(yaw)*q+vec2(.014,-.03)+vec2(.17,-.4)*h,.008+id*.000022); if(t<=0.) w.z=-99.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); return; }
  float ct=cos(tum), st=sin(tum); l=vec3(l.x,l.y*ct,l.y*st); vec3 nn=vec3(0.,-st,ct); l.xy=rot(yaw)*l.xy; nn.xy=rot(yaw)*nn.xy; if(nn.z<0.) nn=-nn;
- vP=position.xy; vI=vec4(s1,curl,s3,two); vH=1.+lit(nn,.5)-1.; vec3 w=vec3(xy,z)+l; if(t<=0.) w.z=-99.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
+ vP=position.xy; vI=vec4(s1,curl,s3,two); vH=lit(nn,.3); vec3 w=vec3(xy,z)+l; if(t<=0.) w.z=-99.; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`,
       fragmentShader: `uniform vec3 uC; varying vec2 vP; varying vec4 vI; varying float vH;
-void main(){ if(vH<=0.){ vec2 d=abs(vP)-vI.xy; float dd=length(max(d,0.))+min(max(d.x,d.y),0.); float s=.026+.2*vI.z; float a=(.5-.5*tanh(1.3*dd/s))*.34/(1.+vI.z*3.5); if(a<.004) discard; gl_FragColor=vec4(vec3(.09,.1,.14)*a,a); return; }
+void main(){ if(vH<=0.){ vec2 d=abs(vP)-vI.xy; float dd=length(max(d,0.))+min(max(d.x,d.y),0.); float s=.026+.2*vI.z; float a=(.5-.5*tanh(1.3*dd/s))*(.34*exp(-vI.z*6.)+.012); if(a<.004) discard; gl_FragColor=vec4(vec3(.09,.1,.14)*a,a); return; }
  float k=.955+.045*vI.x+vI.y*.09*vP.x; vec3 c=vec3(k)*vec3(.995,.997,1.); float ln=step(abs(fract((vP.y*.5+.5)*3.2)-.5),.13)*step(abs(vP.x+.12*vI.z),.62)*step(abs(vP.y),.7); c-=ln*.13; c=mix(c,uC*(1.+vI.y*.25*vP.x),vI.w); c*=vH; gl_FragColor=vec4(c,1.); }` }));
     const m = this.mesh.material; m.blending = T.CustomBlending; m.blendSrc = T.OneFactor; m.blendDst = T.OneMinusSrcAlphaFactor; this.mesh.frustumCulled = false; this.mesh.renderOrder = 12; this.mesh.visible = false; scene.add(this.mesh); this.b = 0; this.w = 0; this.lx = this.ly = 0;
   }

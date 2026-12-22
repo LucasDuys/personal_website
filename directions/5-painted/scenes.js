@@ -32,7 +32,7 @@ export function crowd(L, t0 = 0.36) {
       if (i === at || i === at + 1) { two.push([x, y, z]); continue; }
       let u = m.r() * sum, c = 0; while ((u -= pw_[c]) > 0) c++; const t = t0 + 0.1 + 0.5 * v + 0.06 * (i / n), b = mix(pal[c], C.ink, 0.25 * m.r()), sk = skin[Math.floor(m.r() * 5)]; if (z > 6 * (L.phone ? 0.5 : 1)) heads.put(x, y - z * 0.52, x, y - z * 0.56, x + 0.1, y - z * 0.52, z * 0.5, sk, { kind: 2, dry: 0, t: t + 0.02, dt: 0.04, jit: 0.03 }); m.put(x - z * 0.1, y - z * 0.02, x, y - z * 0.06, x + z * 0.1, y + z * 0.12, z * 0.92, b, { kind: 2, dry: 0.02, t, dt: 0.05, jit: 0.04 }); } });
   // the two: same dabs, one colour nobody else has, on their feet with both arms up
-  const y2 = new Marks(2), s2 = Math.max(1.55, 27 / two[0][2] * (L.phone ? 0.55 : 1)); two.forEach(([x, y, z], i) => { const q = z * s2, X = two[0][0] + (i ? q * 0.98 : -q * 0.98), t = t0 + 0.86 + i * 0.1; y2.put(X, y - q * 1.4, X, y, X, y + q * 0.9, q * 2.5, C.ink, { t: t - 0.04, dt: 0.06, dry: 0.12, kind: 2 }); y2.put(X, y - q * 0.55, X, y, X, y + q * 0.75, q * 0.98, C.yellow, { t, dt: 0.1, dry: 0, kind: 2, jit: 0 }); y2.put(X - q * 0.12, y - q * 1.02, X, y - q * 1.06, X + q * 0.12, y - q * 1.02, q * 0.6, C.yellow, { t: t + 0.05, dt: 0.06, dry: 0, kind: 2, jit: 0 }); for (const d of [-1, 1]) y2.put(X + d * q * 0.36, y - q * 0.35, X + d * q * 0.7, y - q * 0.7, X + d * q * 0.62, y - q * 1.5, q * 0.27, C.yellow, { t: t + 0.08, dt: 0.1, dry: 0, kind: 2, jit: 0 }); });
+  const y2 = new Marks(2), s2 = Math.max(1.8, 38 / two[0][2] * (L.phone ? 0.5 : 1)); two.forEach(([x, y, z], i) => { const q = z * s2, X = two[0][0] + (i ? q * 0.98 : -q * 0.98), t = t0 + 0.86 + i * 0.1; y2.put(X, y - q * 1.4, X, y, X, y + q * 1.1, q * 3.1, C.ink, { t: t - 0.04, dt: 0.06, dry: 0.12, kind: 2 }); y2.put(X, y - q * 0.55, X, y, X, y + q * 0.75, q * 0.98, C.yellow, { t, dt: 0.1, dry: 0, kind: 2, jit: 0 }); y2.put(X - q * 0.12, y - q * 1.02, X, y - q * 1.06, X + q * 0.12, y - q * 1.02, q * 0.6, C.yellow, { t: t + 0.05, dt: 0.06, dry: 0, kind: 2, jit: 0 }); for (const d of [-1, 1]) y2.put(X + d * q * 0.36, y - q * 0.35, X + d * q * 0.7, y - q * 0.7, X + d * q * 0.62, y - q * 1.5, q * 0.27, C.yellow, { t: t + 0.08, dt: 0.1, dry: 0, kind: 2, jit: 0 }); });
   m.a.push(...[]); const all = new Marks(1); all.a = m.a.concat(heads.a); return { under: under.done(), dabs: all.done(), two: y2.done(), count, at: two.map(([x, y]) => [x, y]) };
 }
 
@@ -54,21 +54,32 @@ export function race(L, t0 = 0.36) {
   return { ground: m.done(), strokes, from: T0, to: T0 + D };
 }
 
-/** one stroke, and the 500 it turned into */
-export function fan(L, t0 = 0.36) {
-  const { px, pw, py, ph } = L, U = Math.min(pw * 0.98, ph * 0.76), hx = px + pw * 0.06, hy = py + ph * 0.955, ax = hx + U * 0.23, ay = hy - U * 0.2, r = rng(11), n = 500, w1 = U * 0.085;
-  const cols = [C.navy, C.blue, C.sky, C.cream, C.teal, C.deep, C.cream, C.pink, C.blue, C.navy], th0 = Math.atan2(ay - hy, ax - hx);
-  const id = [...Array(n).keys()].map((i) => { const u = (i + 0.5) / n, k = u * (cols.length - 1), c = mix(cols[Math.floor(k)], cols[Math.min(cols.length - 1, Math.floor(k) + 1)], (k % 1) > 0.5 + (r() - 0.5) * 0.7 ? 1 : 0); return { u, c, th: lerp(-1.56, 0.02, u) + (r() - 0.5) * 0.02, l: U * (0.70 + 0.16 * Math.sin(u * 21) + 0.17 * r()), w: U * lerp(0.004, 0.0105, r()), b: (r() - 0.5) * 0.10 + 0.11 * Math.sin(u * 9), t: r(), z: r() }; });
-  id.sort((a, b) => a.z - b.z); const T0 = t0 + 0.22, D = 0.95, self = { from: t0, to: T0 + D, count: n, sway: 0 };
-  const strokes = (t) => { const s = new Marks(4), h = Math.min(1, Math.max(0, (t - t0) / 0.24)), e = 1 - (1 - h) ** 2; const g = Math.min(1, Math.max(0, (t - T0) / D));
-    if (g > 0) for (const q of id) { const a = Math.min(1, Math.max(0, (g - q.t * 0.16) / 0.84)), o = 1 - (1 - a) ** 3, th = lerp(th0, q.th, o) + self.sway * (0.1 + q.t * 0.16), l = q.l * (0.12 + 0.88 * o), off = (q.u - 0.5) * w1 * 0.86, sx = ax - Math.sin(th0) * off * 0.9 - Math.cos(th0) * U * 0.05, sy = ay + Math.cos(th0) * off * 0.9 - Math.sin(th0) * U * 0.05, ex = sx + Math.cos(th) * l, ey = sy + Math.sin(th) * l, mx = sx + Math.cos(lerp(th0, th, 0.62)) * l * 0.42 - Math.sin(th) * l * q.b * o, my = sy + Math.sin(lerp(th0, th, 0.62)) * l * 0.42 + Math.cos(th) * l * q.b * o; s.put(sx, sy, mx, my, ex, ey, q.w * lerp(0.5, 1, o), mix(C.cream, q.c, Math.min(1, o * 1.6)), { dt: 0, dry: 0.16, jit: 0.02 }); }
-    if (e > 0) for (let k = 0; k < 3; k++) s.put(hx, hy + k * w1 * 0.05, lerp(hx, ax, 0.5 * e) - U * 0.01, lerp(hy, ay, 0.5 * e) + U * 0.004 * k, lerp(hx, ax, e), lerp(hy, ay, e), w1 * (1.15 - k * 0.14), C.cream, { dt: 0, dry: k ? 0.3 : 0.02, jit: 0.015 });
+/** one stroke on the left, and the 500 it turns into */
+export function fan(L, t0 = 0) {
+  const { pw, ph } = L, r = rng(11), n = 500, bh = Math.min(ph * 0.25, pw * 0.13), bx0 = pw * 0.035 + bh * 0.3, bx1 = bx0 + pw * 0.2, yc = ph * 0.5, x0 = bx1 + pw * 0.045, x1 = pw + 20, cols = [C.cream, C.cream, C.navy, C.blue, C.yellow, C.mint, C.pink, C.cream, C.sky];
+  // columns get taller to the right, so the field opens like a funnel; exactly 500 places
+  const half = (x) => ph * lerp(0.13, 0.475, ((x - x0) / (x1 - x0)) ** 0.8), place = (g) => { const o = []; for (let x = x0 + g * 0.9; x < x1; x += g * 1.95) { const h = half(x), k = Math.max(1, Math.round(h * 2 / (g * 0.62))); for (let i = 0; i < k; i++) o.push([x + (i % 2 ? g * 0.42 : -g * 0.42), ((i + 0.5) / k * 2 - 1) * h]); } return o; };
+  let lo = 4, hi = 200; for (let i = 0; i < 40; i++) { const g = (lo + hi) / 2; place(g).length >= n ? lo = g : hi = g; } const all = place(lo); while (all.length > n) all.splice(Math.floor(r() * all.length), 1);
+  const g = lo, id = all.map(([x, y]) => ({ x, y: y + yc, a: y / ph * 0.62, c: cols[Math.floor(r() * cols.length)], j: r(), sx: lerp(bx0, bx1, r()), sy: yc + (r() - 0.5) * bh * 0.7, w: g * lerp(0.34, 0.46, r()), l: g * lerp(0.62, 0.8, r()) })), T0 = t0 + 0.26, D = 0.95, self = { from: t0, to: T0 + D, count: id.length, sway: 0 };
+  self.strokes = (t) => { const s = new Marks(4), e0 = Math.min(1, Math.max(0, (t - t0) / 0.26)), e = 1 - (1 - e0) ** 2, q = Math.min(1, Math.max(0, (t - T0) / D)), out = [];
+    if (q > 0) for (const p of id) { const d = (p.x - x0) / (x1 - x0), a = Math.min(1, Math.max(0, (q - d * 0.32 - p.j * 0.08) / 0.6)); if (!a) continue; const o = 1 - (1 - a) ** 3, x = lerp(p.sx, p.x, o), y = lerp(p.sy, p.y, o * o * (3 - 2 * o)) + self.sway * g * 1.6 * d * Math.sin(p.x * 0.012 + p.j * 2), an = p.a * o + self.sway * 0.5 * d, cx = Math.cos(an) * p.l, cy = Math.sin(an) * p.l; s.put(x - cx, y - cy, x, y + p.w * 0.08, x + cx, y + cy, p.w, mix(C.cream, p.c, Math.min(1, o * 1.4)), { dt: 0, dry: 0.12, jit: 0.03 }); }
+    if (e > 0) for (let k = 0; k < 2; k++) s.put(bx0, yc + bh * 0.05, lerp(bx0, bx1, 0.5 * e), yc - bh * 0.06, lerp(bx0, bx1, e), yc + k * bh * 0.02, bh * (1 - k * 0.1), C.cream, { dt: 0, dry: k ? 0.34 : 0.03, jit: 0.012 });
     return s.done(false); };
-  self.strokes = strokes; return self;
+  return self;
 }
 
-/** a thick patch of paint over the one word nobody gets to read */
-export function patch(w, h, c, t0) { const m = new Marks(Math.round(t0 * 1000) % 97 + 3), n = 3, b = h * 0.4; for (let i = 0; i < n; i++) { const y = h * (0.27 + i * 0.23), L = i % 2 === 0, a = w * (0.03 + 0.03 * m.r()) + b * 0.36, e = w * (0.97 - 0.05 * m.r()) - b * 0.36; m.put(L ? a : e, y + h * 0.03, w / 2, y - h * 0.05 + h * 0.06 * m.r(), L ? e : a, y - h * 0.02, b, c, { t: t0 + i * 0.1, dt: 0.24, dry: 0.03, jit: 0.018 }); } return m.done(); }
+/** far away on the stage: the thing itself, on an easel, painted over. bx = the covered canvas, floor = where the crowd starts */
+export function stage(b, floor, t0) {
+  const m = new Marks(14), { x, y, w, h } = b, cx = x + w / 2, l = Math.max(4, w * 0.026), glow = ['#B4343C', '#D85A3C', '#EFA03A', '#F6C232'].map(hex);
+  for (let k = 0; k < 4; k++) for (let i = 0; i < 9 - k; i++) { const u = (i + 0.5) / (9 - k) - 0.5, W = w * (1.7 - k * 0.17); m.line(cx + u * W, floor + h * 0.12, cx + u * W * 0.97, y - h * (0.36 - k * 0.09) + h * 0.55 * Math.abs(u) ** 1.6, w * 0.24, glow[k], { t: t0 + k * 0.06 + 0.008 * i, dt: 0.16, dry: 0.16 }); }
+  for (const s of [-1, 1]) m.line(cx + s * w * 0.2, y + h * 0.5, cx + s * w * 0.33, floor + h * 0.14, l * 1.5, C.woodD, { t: t0 + 0.26, dt: 0.1, dry: 0.04 }); m.line(cx - w * 0.1, y - h * 0.09, cx + w * 0.1, y - h * 0.09, l * 1.8, C.woodD, { t: t0 + 0.26, dt: 0.1, dry: 0.04 });
+  m.fill([[x - l, y - l], [x + w + l, y - l], [x + w + l, y + h + l], [x - l, y + h + l]], 0, h * 0.2, C.cream, { t: t0 + 0.3, span: 0.08, dt: 0.12, dry: 0 }); m.line(x - w * 0.1, y + h * 1.06, x + w * 1.1, y + h * 1.06, l * 2, C.wood, { t: t0 + 0.42, dt: 0.12, dry: 0.04 });
+  const X = x - w * 0.24, q = h * 0.27, Y = floor - q * 1.1; m.line(X, Y - q * 0.2, X, Y + q * 1.8, q * 0.8, C.ink, { t: t0 + 0.46, dt: 0.1, dry: 0 }); m.line(X + q * 0.2, Y, X + q * 1.0, Y - q * 0.75, q * 0.26, C.ink, { t: t0 + 0.5, dt: 0.1, dry: 0 }); m.line(X, Y - q * 0.95, X + 0.5, Y - q * 1.0, q * 0.56, hex('#5B2F2C'), { t: t0 + 0.5, dt: 0.05, dry: 0 });
+  return m.done();
+}
+
+/** one coat over the canvas on the stage */
+export function patch(w, h, c, t0) { const m = new Marks(Math.round(t0 * 1000) % 97 + 3), n = 4, b = h / n * 1.42; for (let i = 0; i < n; i++) { const y = h * (i + 0.5) / n, L = i % 2 === 0, a = -b * (0.1 - 0.2 * m.r()), e = w + b * (0.1 - 0.2 * m.r()); m.put(L ? a : e, y + h * 0.02, w / 2, y - h * 0.03 + h * 0.05 * m.r(), L ? e : a, y - h * 0.01, b, c, { t: t0 + i * 0.09, dt: 0.22, dry: 0.03, jit: 0.018 }); } return m.done(); }
 
 /** a laptop; the screen itself is real html */
 export function laptop(L, S, t0 = 0.36) {

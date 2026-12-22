@@ -6,12 +6,12 @@ const DATA = [
   { id: 'hackathons', name: 'Hackathons', role: 'Paris and Amsterdam, 2026.', pics: [['ai-house', 'Lucas pitching the Weekly Shop Agent'], ['pitchr', 'The Pitchr.live website']], links: [['pitchr.live', 'https://pitchr.live'], ['Weekly Shop Agent on GitHub', 'https://github.com/LucasDuys/hackaway-grocery-agent']], more: ['Pitchr.live, an AI pitch coach, built in 24 hours at Station F.', 'Weekly Shop Agent: five agents plan a weekly grocery order. Six hours, selected to pitch from 80 builders.'] },
   { id: 'tue', name: 'TU Eindhoven', role: 'BSc Computer Science and Engineering, 2024 to now.', pics: [['award', 'Lucas on stage at the TU/e Contest final']], more: [] },
 ];
-const FAN = { 1: [[0, -30, 4]], 2: [[-13, -28, -8], [12, -36, 6]], 5: [[-30, -20, -15], [-15, -30, -8], [0, -36, 0], [15, -31, 7], [30, -22, 14]] };
+const FAN = { 1: [[0, -34, 4]], 2: [[-15, -30, -9], [13, -40, 7]], 5: [[-30, -20, -16], [-15, -32, -8], [0, -39, 0], [15, -33, 7], [29, -22, 15]] };
 export function folders(stage) {
   const root = $('#folders');
   for (const d of DATA) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'open'); const n = d.pics.length;
-    b.innerHTML = `<img class="bk" src="img/f-${d.id}.webp" alt="" width="640" height="470">` + d.pics.map(([p], i) => { const [x, y, r] = FAN[n][i]; return `<span class="card" style="--x0:${(i - (n - 1) / 2) * 1.6}%;--y0:${-3 + i * 1.6}%;--r0:${(i - (n - 1) / 2) * 1.1}deg;--x1:${x}%;--y1:${y}%;--r1:${r}deg"><img src="img/p-${p}.webp" alt=""><img class="real" data-src="${S}${p}.webp" alt=""></span>`; }).join('') + `<img class="fr" src="img/f-${d.id}-front.webp" alt="" width="640" height="470"><span class="name"></span>`;
+    b.innerHTML = `<img class="bk" src="img/f-${d.id}.webp" alt="" width="640" height="470">` + d.pics.map(([p], i) => { const [x, y, r] = FAN[n][i]; return `<span class="card" style="--x0:${(i - (n - 1) / 2) * 2.6}%;--y0:${-15 + i * (n > 2 ? 3.2 : 6)}%;--r0:${n === 1 ? -2 : (i - (n - 1) / 2) * (n > 2 ? 2.2 : 4.4)}deg;--x1:${x}%;--y1:${y}%;--r1:${r}deg"><img src="img/p-${p}.webp" alt=""><img class="real" data-src="${S}${p}.webp" alt=""></span>`; }).join('') + `<img class="fr" src="img/f-${d.id}-front.webp" alt="" width="640" height="470"><span class="name"></span>`;
     $('.name', b).textContent = d.name; const real = () => b.querySelectorAll('[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
     b.addEventListener('pointerenter', (e) => { real(); if (e.pointerType === 'mouse') b.classList.add('on'); }); b.addEventListener('pointerleave', () => b.classList.remove('on')); b.addEventListener('focus', real); b.addEventListener('click', () => open(d, b)); root.append(b);
   }

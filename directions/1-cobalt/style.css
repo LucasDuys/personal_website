@@ -7,7 +7,7 @@ html{background:var(--cobalt);color:var(--white);font:600 calc(var(--u)*1.75)/1.
 body{overflow-x:clip}
 ul,ol{list-style:none}a{color:inherit;text-decoration:none}button,textarea{font:inherit;letter-spacing:inherit;color:inherit;background:none;border:0;border-radius:0}button{cursor:pointer}img,canvas{display:block}
 :focus-visible{outline:calc(var(--u)*.1 + 2px) solid currentColor;outline-offset:calc(var(--u)*.2 + 2px)}
-p{text-wrap:pretty}
+p{text-wrap:pretty}.nb{white-space:nowrap}
 
 /* the sheet: 12 columns, dotted guides at the margins and at one column, a square on every crossing */
 section{--line:#6F87DE;--sq:var(--white);--v:50%;position:relative;display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:var(--g);padding:0 var(--m);
@@ -59,7 +59,7 @@ h1 .last{right:var(--m);bottom:calc(var(--u)*4.4);margin-right:.035em}
 /* about */
 #about{align-items:start;padding-top:calc(var(--u)*3);padding-bottom:calc(var(--u)*5.5);background-image:none}
 #about figure{grid-column:1/7;margin-left:calc(var(--m)*-1);aspect-ratio:1.42}
-#about p{grid-column:7/-1;font-size:calc(var(--u)*4.3);font-weight:800;line-height:1;letter-spacing:-.046em;padding-left:calc(var(--u)*1.2);text-box:trim-both cap alphabetic}
+#about p{grid-column:7/-1;font-size:calc(var(--u)*3.95);font-weight:750;line-height:1.01;letter-spacing:-.046em;padding-left:calc(var(--u)*1.2);text-box:trim-both cap alphabetic}
 
 /* Recall */
 #recall{row-gap:calc(var(--u)*2.2);padding-bottom:calc(var(--u)*6)}

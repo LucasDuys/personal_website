@@ -15,18 +15,19 @@ function measure() {
   L = { tall, u, end, hero, last, ten: box('#p-ten'), medal: box('#p-medal'), fan: box('#p-fan'), talk: box('#p-talk'), keys: [box('#option'), box('#tab')], edge: [box('#about')[1], last[1]] }; if (!stage) return;
   const fig = (n, fh, cx, bottom) => { const m = stage.meta[n], fw = fh * m.w / m.h; return [cx - fw / 2, bottom - fh, fw, fh]; }, left = 1215 * u;
   L.back = tall ? fig('back', hero[3] * 0.73, w * 0.52, foot + 14) : fig('back', Math.min(hero[3] * 1.0, w * 0.6), (left + w - 60 * u) / 2, foot + 60 * u); L.portrait = tall ? fig('portrait', last[3] * 0.68, w * 0.52, last[1] + last[3] + 40) : fig('portrait', last[3] * 1.24, (left + w + 60 * u) / 2, last[1] + last[3] * 1.3);
-  L.keep = tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1]; L.top = tall ? 205 : -1e4; L.top2 = tall ? last[1] + last[3] * 0.32 : -1e4; L.foot = [foot - (tall ? 6 : 24 * u), hero[3] * 0.2];
+  L.keep = tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1]; L.top = tall ? 205 : -1e4; L.top2 = tall ? last[1] + last[3] * 0.32 : -1e4; L.foot = [foot - (tall ? 30 : 46 * u), hero[3] * (tall ? 0.05 : 0.045)];
   weave(box); dirty = true;
 }
 function weave(box) { // the way of the thread
-  const { u, tall } = L, w = W, foot = L.hero[1] + L.hero[3], g = tall ? 2.6 : 7.5 * u, step = tall ? 14 : 16 * u, r = tall ? 16 : 46 * u, out = (b, m) => [b[0] - m, b[1] - m, b[0] + b[2] + m, b[1] + b[3] + m]; let lines, ids;
+  const { u, tall } = L, w = W, foot = L.hero[1] + L.hero[3], g = tall ? 2.6 : 7.5 * u, step = tall ? 14 : 16 * u, r = tall ? 16 : 46 * u, out = (b, m) => [b[0] - m, b[1] - m, b[0] + b[2] + m, b[1] + b[3] + m]; let lines, ids, anchors = [];
   if (tall) { const x = 12, work = box('.folders'), yF = L.last[1] + L.last[3] * 0.42; ids = [-2, -1, 0, 1, 2]; lines = ids.map((i) => route([[w + 20, foot - 26], [x, foot - 26], [x, yF], [w + 20, yF]], i * g, r, step)); }
   else {
-    const gx = 1088 * u, ten = L.ten, yB = ten[1] + ten[3] + 100 * u, mx = L.medal[0] + L.medal[2] / 2, my = L.medal[1] + L.medal[3] / 2, t = out(L.talk, 34 * u), x2 = L.talk[0] + L.talk[2] * 0.5, rec = box('#recall'), yD = L.talk[1] + L.talk[3] + 150 * u, gx2 = box('.trick.chat')[0] + box('.trick.chat')[2] + 75 * u, work = box('#work'), fo = box('.folders'), yE = work[1] - 130 * u, shelf = fo[1] + fo[3] + 34 * u, xl = 46 * u, xr = w - 46 * u, yF = L.last[1] + 170 * u, fan = L.fan, fy = fan[1] + fan[3] / 2, start = [[w + 40, foot - 60 * u], [gx, foot - 60 * u], [gx, yB]];
+    const gx = 1088 * u, ten = L.ten, yB = ten[1] + ten[3] + 100 * u, mx = L.medal[0] + L.medal[2] / 2, my = L.medal[1] + L.medal[3] / 2, t = out(L.talk, 34 * u), x2 = L.talk[0] + L.talk[2] * 0.5, rec = box('#recall'), yD = L.talk[1] + L.talk[3] + 150 * u, gx2 = box('.trick.chat')[0] + box('.trick.chat')[2] + 75 * u, work = box('#work'), fo = box('.folders'), yE = work[1] - 130 * u, shelf = fo[1] + fo[3] + 34 * u, xl = 46 * u, xr = w - 46 * u, yF = L.last[1] + 170 * u, fan = L.fan, fy = fan[1] + fan[3] / 2, start = [[w + 40, foot - 24 * u], [gx, foot - 24 * u], [gx, yB]];
+    anchors = [(p) => p[1] > yB && Math.abs(p[0] - mx) < 40 * u, (p) => p[1] > t[3] + 60 * u && p[1] < yD && Math.abs(p[0] - x2) < 40 * u];
     const rest = [[x2, yD], [gx2, yD], [gx2, yE], [xl, yE], [xl, shelf], [xr, shelf], [xr, yF], [w - 250 * u, yF]]; ids = [-3, -2, -1, 0, 1, 2, 3];
     lines = ids.map((i) => { const d = i * g; if (i === 3) return route([...start, [fan[0] - 22 * u, yB], [fan[0] - 22 * u, fy + d], [fan[0] + 6 * u, fy + d]], d, r, step); const L1 = i <= 0 ? [[mx, t[1]], [t[0], t[1]], [t[0], t[3]], [x2, t[3]]] : [[mx, t[1]], [t[2], t[1]], [t[2], t[3]], [x2, t[3]]]; return part(route([...start, [mx, yB], ...L1, ...rest], d, r, step), [mx, my, L.medal[2] / 2 + 34 * u], mx, d); });
   }
-  const zero = lines.map(() => 0); stage.thread(ribbons(lines, zero)); // how long the thread may be when the reader is at y
+  stage.thread(ribbons(lines, anchors, ids.indexOf(0))); // how long the thread may be when the reader is at y
   const P = lines[ids.indexOf(0)]; let s = 0, top = 0; path = P.map((p, i) => { if (i) s += Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]); top = Math.max(top, p[1]); return [top, s]; }); path.total = s + 2000;
 }
 const reach = (y) => { let lo = 0, hi = path.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; path[m][0] <= y ? lo = m : hi = m - 1; } return lo >= path.length - 1 ? path.total : path[lo]?.[1] ?? 0; };
@@ -60,7 +61,7 @@ const mark = $('.mark'); let markBox = [0, 0];
 // ---------- the header knows where you are; one click runs down the page, the thread runs along
 const top = $('.top'), links = $$('nav a', top), bar = $('i', top); let at = -1, trip = 0;
 function where() {
-  const h = top.offsetHeight, tone = (() => { for (const [id, t] of [['#contact', 'navy'], ['#about', 'sage']]) if ($(id).getBoundingClientRect().top < h * 0.6) return t; return 'dark'; })(); if (top.dataset.tone !== tone) top.dataset.tone = tone;
+  const h = top.offsetHeight, tone = (() => { for (const [id, t] of [['#contact', 'navy'], ['#about', 'sage']]) if ($(id).getBoundingClientRect().top < h + (L?.u ?? 1) * 50) return t; return 'dark'; })(); if (top.dataset.tone !== tone) top.dataset.tone = tone;
   let n = 0; links.forEach((a, i) => { if ($(a.hash).getBoundingClientRect().top < innerHeight * 0.42) n = i; }); if (scrollY + innerHeight >= body.scrollHeight - 4) n = links.length - 1; if (n !== at) { at = n; links.forEach((a, i) => i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); const a = links[n], p = parseFloat(getComputedStyle(a).paddingLeft); bar.style.transform = `translateX(${a.offsetLeft + p}px) scaleX(${(a.offsetWidth - p * 2) / 100})`; }
 }
 function go(hash) {
@@ -75,4 +76,4 @@ addEventListener('scroll', where, { passive: true });
 await document.fonts.ready; measure(); where(); const near = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { near.disconnect(); fold.ready(); } }, { rootMargin: '1500px' }); near.observe($('.folders'));
 const settle = () => { measure(); at = -1; where(); const r = mark.getBoundingClientRect(); markBox = [r.left, r.top + scrollY]; }; settle(); let q; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(settle, 60); }); new ResizeObserver(() => { if (L && Math.abs(body.scrollHeight - L.end) > 1) measure(); }).observe(body);
 if (still) { Object.assign(S, { rise0: 1, drawn: 1, open: 1, ten: 1, strike: 1, medal: 1, fan: 1, face: 1, grown: 1e9 }); lamp = [W * 0.3, H * 0.15]; $$('.cut').forEach((e) => e.classList.add('on')); draw(); let r = 0; const once = () => { r ||= requestAnimationFrame(() => { r = 0; draw(); }); }; addEventListener('scroll', once, { passive: true }); stage?.later.then(() => { draw(); }); addEventListener('resize', () => setTimeout(once, 90)); (function tick() { let b = dirty; dirty = false; for (const k of S.keys) if (k.down !== k.goal) { k.down = k.goal; b = true; } if (S.talk !== +!!over) { S.talk = +!!over; b = true; } if (b) draw(); requestAnimationFrame(tick); })(); }
-else { body.classList.add('intro'); setTimeout(() => body.classList.remove('intro'), 2600); watch(); lamp = [W * 0.34, H * 0.1]; start = last = performance.now(); stage?.later.then(() => { dirty = true; }); if (stage) requestAnimationFrame(frame); }
+else { body.classList.add('intro'); setTimeout(() => body.classList.remove('intro'), 2600); watch(); setTimeout(() => { seen.ten = 1; $('.ten h2').classList.add('on'); }, 1700); lamp = [W * 0.34, H * 0.1]; start = last = performance.now(); stage?.later.then(() => { dirty = true; }); if (stage) requestAnimationFrame(frame); }

@@ -35,8 +35,8 @@ h1, h2 { font-size: calc(var(--u) * 268); white-space: nowrap; margin-left: -.03
 
 #proof { display: grid; grid-template-columns: calc(var(--u) * 1210) 1fr; column-gap: calc(var(--u) * 100); row-gap: calc(var(--u) * 236); padding-top: calc(var(--u) * 120); padding-bottom: calc(var(--u) * 330) }
 .ten { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr calc(var(--u) * 1320); align-items: stretch } .ten .words { display: flex; flex-direction: column; justify-content: space-between } .ten h2 { font-size: calc(var(--u) * 384); line-height: .84; padding-top: 0; margin-top: -.09em } .ten p { width: calc(var(--u) * 800) } #p-ten { height: calc(var(--u) * 880) }
-.second { display: flex; align-items: center; gap: calc(var(--u) * 84) } #p-medal { width: calc(var(--u) * 690); aspect-ratio: 1; flex: none } .second .words { padding-top: calc(var(--u) * 20) }
-.times { display: grid; grid-template-columns: calc(var(--u) * 470) 1fr; column-gap: calc(var(--u) * 40); align-items: center; margin-right: calc(var(--m) * -1) } #p-fan { height: calc(var(--u) * 860); margin-block: calc(var(--u) * -40) }
+.second { display: flex; align-items: flex-start; gap: calc(var(--u) * 84) } #p-medal { width: calc(var(--u) * 690); aspect-ratio: 1; flex: none } .second .words, .times .words { padding-top: calc(var(--u) * 150) }
+.times { display: grid; grid-template-columns: calc(var(--u) * 470) 1fr; column-gap: calc(var(--u) * 40); align-items: start; margin-right: calc(var(--m) * -1) } #p-fan { height: calc(var(--u) * 860); margin-block: calc(var(--u) * -70) }
 .words h3 + p { margin-top: calc(var(--u) * 22) } .second p, .times p { font-size: max(17px, calc(var(--u) * 36)) }
 
 #about { display: grid; grid-template-columns: calc(var(--u) * 1080) 1fr; column-gap: calc(var(--u) * 170); align-items: center; padding-top: calc(var(--u) * 150); padding-bottom: calc(var(--u) * 260) } #p-talk { aspect-ratio: 1080 / 700 }
@@ -96,7 +96,7 @@ h1, h2 { font-size: calc(var(--u) * 268); white-space: nowrap; margin-left: -.03
   .hero { height: calc(100svh - 24px); min-height: 560px; max-height: 900px } .hero h1 { top: 66px } .mark { top: 164px }
   #proof, #about, #recall { display: flex; flex-direction: column; align-items: stretch } #proof { gap: 84px; padding-top: 70px; padding-bottom: 130px }
   .ten { display: flex; flex-direction: column; gap: 26px } .ten h2 { font-size: calc(var(--u) * 134) } .ten p { width: auto; margin-top: 14px } #p-ten { height: calc(var(--u) * 420) }
-  .second { flex-direction: column; align-items: stretch; gap: 20px } #p-medal { width: calc(var(--u) * 300); margin: 0 auto } .words h3 + p { margin-top: 6px } .times { display: flex; flex-direction: column; align-items: stretch; gap: 26px; margin-right: 0 } #p-fan { height: calc(var(--u) * 320); margin: 0 calc(var(--m) * -1) 0 0 }
+  .second .words, .times .words { padding-top: 0 } .second { flex-direction: column; align-items: stretch; gap: 20px } #p-medal { width: calc(var(--u) * 300); margin: 0 auto } .words h3 + p { margin-top: 6px } .times { display: flex; flex-direction: column; align-items: stretch; gap: 26px; margin-right: 0 } #p-fan { height: calc(var(--u) * 320); margin-block: 0; margin: 0 calc(var(--m) * -1) 0 0 }
   #about { gap: 44px; padding-top: 90px; padding-bottom: 110px } .story { max-width: none; font-size: 31px }
   #recall { gap: 0; padding-bottom: 120px } #recall .lead { padding: 4px 0 28px; align-self: auto } .trick { column-gap: 18px; row-gap: 20px } .trick.page { padding-top: 64px } .trick > p { font-size: 17px; max-width: none; line-height: 1.34 }
   .key { width: calc(var(--u) * 104); height: calc(var(--u) * 104); border-radius: calc(var(--u) * 13) } .key.wide { width: calc(var(--u) * 150) }

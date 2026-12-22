@@ -1,5 +1,5 @@
 import { Paint, coat, load, hex, rng, STRIDE as F } from './paint.js';
-import { crowd, race, fan, patch, laptop } from './scenes.js';
+import { crowd, race, fan, patch, stage, laptop } from './scenes.js';
 import { recall } from './recall.js';
 import { folders } from './folders.js';
 
@@ -42,10 +42,14 @@ async function painting(pic, name, at, { t = 0, dur = 1.2, rim, tear } = {}) { c
 const flat = (w, h, c, o, rim, tear) => ({ data: coat(w, h, c, o).data, o: { rim, tear } });
 const box = (p, o) => ({ px: 0, pw: p.w, py: 0, ph: p.h, W: p.w, H: p.h, phone, ...o }), INF = 1e6;
 
+// where he stands, and where the easel stands behind the crowd he looks over
+const heroAt = (p) => { const a = 3206 / 1500, s = phone ? p.w * 1.06 : Math.min(p.h * 0.925, p.w / a * 1.02); return { s, y: p.h - s - 4, x: phone ? p.w * 0.62 - s * 1.574 : Math.max(p.w - s * a, p.w * 0.735 - s * 1.574) }; };
+function easel(p) { const q = heroAt(p), c = pics.patch.c.style; p.stageY = q.y + q.s * 0.675; const w = phone ? p.w * 0.29 : q.s * 0.31, h = w * 0.56, b = { x: Math.round(phone ? p.w * 0.13 : q.x + q.s * 0.79 - w / 2), y: Math.round(p.stageY - h * 1.3), w: Math.round(w), h: Math.round(h) }; c.left = b.x + 'px'; c.top = b.y + 'px'; c.width = b.w + 'px'; c.height = b.h + 'px'; return b; }
+
 const pics = {
   red: new Pic('red', { early: 1, paint: (p) => ({ layers: [flat(p.w, p.h, RED, { span: 0.7, seed: 4, angle: -0.03, flecks: 160 }, [-INF, -INF, INF, p.h - vw * (phone ? 9 : 4.6)], [40, phone ? 46 : 120, 0])] }) }),
-  hero: new Pic('hero', { early: 1, keep: 1, paint: (p) => ({ layers: [], picture: painting(p, 'behind', (a) => { const s = phone ? p.w * 1.02 : Math.min(p.h * 0.955, p.w / a * 1.02); return { s, y: p.h - s - 4, x: phone ? p.w * 0.54 - s * 1.574 : Math.max(p.w - s * a, p.w * 0.735 - s * 1.574) }; }, { t: 0.4, dur: 1.5, rim: [-INF, -INF, INF, p.h - (phone ? 14 : 26)], tear: [40, phone ? 26 : 58, 0] }) }) }),
-  patch: new Pic('patch', { early: 1, keep: 1, paint(p) { const s = patch(p.w, p.h, COATS[top], 0.95); p.done = 0; p.seen = new Uint8Array(120); return { layers: [{ data: s }], after: () => { if (!p.shown) { p.shown = 1; setTimeout(() => wipe(p, p.w * 0.06, p.h * 0.66, p.w * 0.52, p.h * 0.42, 0.45), 500); } } }; } }),
+  hero: new Pic('hero', { early: 1, keep: 1, paint: (p) => ({ layers: [{ data: stage(easel(p), p.stageY, 0.42) }], picture: painting(p, 'behind', () => heroAt(p), { t: 0.62, dur: 1.3, rim: [-INF, -INF, INF, p.h - (phone ? 14 : 26)], tear: [40, phone ? 26 : 58, 0] }) }) }),
+  patch: new Pic('patch', { early: 1, keep: 1, paint(p) { easel(pics.hero.size() && pics.hero); p.size(); const s = patch(p.w, p.h, COATS[top], 0.98); p.done = 0; p.seen = new Uint8Array(120); return { layers: [{ data: s }], after: () => { if (!p.shown) { p.shown = 1; setTimeout(() => wipe(p, p.w * 0.12, p.h * 0.7, p.w * 0.66, p.h * 0.36, 0.45), 500); } } }; } }),
   crowd: new Pic('crowd', { keep: 1, paint(p) { const C = p.C = crowd(box(p, { x0: -14, x1: p.w + 14, two: phone ? 0.5 : 0.66 }), 0), o = { rim: [-INF, -INF, INF, p.h - (phone ? 16 : 30)], tear: [40, phone ? 22 : 46, 0] }; p.rimO = o; return { layers: [{ data: C.under, o }, { data: C.dabs, o }, { data: C.two, o }] }; },
     live(p, dt) { if (!p.wave) return null; const w = p.wave; w.a *= Math.exp(-dt * 2.4); if (!p.under) { p.under = P.sheet(p.w, p.h); const u = P.batch(p.C.under); P.draw(p.under, u, p.rimO); P.free(u); p.crowdB = [P.batch(p.C.dabs), P.batch(p.C.two)]; } P.copy(p.under, p.sheet); for (const b of p.crowdB) P.draw(p.sheet, b, { ...p.rimO, wave: [w.x, w.a < 0.03 ? 0 : w.a, p.w * (phone ? 0.09 : 0.045), 0] }); if (w.a < 0.03) p.wave = p.moving = null; return 'all'; } }),
   race: new Pic('race', { paint(p) { const r = race(box(p, phone ? {} : { px: -p.w * 0.1, pw: p.w * 1.06 }), 0); p.rimO = { rim: [-INF, -INF, INF, p.h - (phone ? 12 : 22)], tear: [30, phone ? 20 : 40, 0] }; return { layers: [{ data: r.ground, o: p.rimO }], dyn: r }; }, dynO: (p) => p.rimO }),
@@ -58,13 +62,13 @@ const pics = {
 };
 
 // ---------- the visitor's brush
-const COATS = ['#1F4AA8', '#F6C232', '#1F5C3A', '#FFF6E0', '#F2A08C', '#13203F'].map(hex); let top = 0, lx = null, ly = null; const vr = rng(77);
+const COATS = ['#13203F', '#F6C232', '#1F4AA8', '#FFF6E0', '#1F5C3A', '#F2A08C'].map(hex); let top = 0, lx = null, ly = null; const vr = rng(77);
 const mk = (x0, y0, x1, y1, x2, y2, w, c, dry, t, dt, clip = 0) => [x0, y0, x1, y1, x2, y2, w, vr(), c[0], c[1], c[2], dry, t, dt, 0, clip];
 function wipe(p, x0, y0, x1, y1, dt = 0.12) { // what is he building? there is only ever another coat of paint
-  const w = p.h * 0.46, next = COATS[(top + 1) % COATS.length], j = (vr() - 0.5) * 0.03, cl = (v, a, b) => Math.min(b, Math.max(a, v)); x0 = cl(x0, w * 0.7, p.w - w * 0.7); x1 = cl(x1, w * 0.7, p.w - w * 0.7); y0 = cl(y0, w * 0.75, p.h - w * 0.75); y1 = cl(y1, w * 0.75, p.h - w * 0.75);
+  const w = p.h * 0.36, next = COATS[(top + 1) % COATS.length], j = (vr() - 0.5) * 0.03, cl = (v, a, b) => Math.min(b, Math.max(a, v)); x0 = cl(x0, 0, p.w); x1 = cl(x1, 0, p.w); y0 = cl(y0, 0, p.h); y1 = cl(y1, 0, p.h);
   p.add(mk(x0, y0, (x0 + x1) / 2, (y0 + y1) / 2, x1, y1, w, next.map((v) => v + j), 0.16, now(), dt)); const l = Math.hypot(x1 - x0, y1 - y0);
   for (let s = 0; s <= l + 1; s += w * 0.3) { const x = x0 + (x1 - x0) * s / (l + 1), y = y0 + (y1 - y0) * s / (l + 1); for (const q of [-0.3, 0, 0.3]) { const i = Math.floor((x / p.w) * 20) + 20 * Math.min(5, Math.max(0, Math.floor((y + q * w) / p.h * 6))); if (!p.seen[i]) { p.seen[i] = 1; p.done++; } } }
-  if (p.done > 52) { top = (top + 1) % COATS.length; p.seen.fill(0); p.done = 0; const d = patch(p.w, p.h, COATS[top], now() + 0.05); for (let i = 0; i < d.length; i += F) p.add(d.slice(i, i + F)); }
+  if (p.done > 66) { top = (top + 1) % COATS.length; p.seen.fill(0); p.done = 0; const d = patch(p.w, p.h, COATS[top], now() + 0.05); for (let i = 0; i < d.length; i += F) p.add(d.slice(i, i + F)); }
 }
 function repaint(p, x, y, x0, y0) { // on him: a fresh smear, then the small strokes come back over it
   const L = p.plan, { x: X, y: Y, s } = p.at; if (!L.grid) { L.grid = new Map(); for (let i = 0; i < L.n; i++) { if (L.layers[i] < 3) continue; const k = i * F, g = Math.floor((L.data[k] + L.data[k + 4]) / 2 / 0.03) + ',' + Math.floor((L.data[k + 1] + L.data[k + 5]) / 2 / 0.03); (L.grid.get(g) || L.grid.set(g, []).get(g)).push(i); } }

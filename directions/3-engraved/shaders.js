@@ -151,8 +151,8 @@ void main(){ vec2 p = px(); float wv = press(p)*3.4*u, W = x1 - x0, x = (p.x - x
 export const PRINT = SHEET + `
 uniform sampler2D photo; uniform vec4 sheet, area; uniform float flood, rows, u, lens, shade; uniform vec3 paper, ink, eye;
 void main(){ vec2 p = px(), uv = (p - area.xy)/area.zw; float in0 = inBox(p, sheet), im = inBox(p, area), sh = shadow(p, sheet, u)*(1.-in0)*shade;
-  vec2 cu = clamp(uv, 0., 1.); float lo = dot(textureLod(photo, cu, 4.5).rgb, vec3(.3,.55,.15)), li = dot(textureLod(photo, cu, .6).rgb, vec3(.3,.55,.15)), v = clamp(pow(li, .82) + (li-lo)*1.1, .03, .97);
-  float ph = uv.y*rows - (lo-.5)*4.5 - press(p)*1.6, g = grad(ph), L = rule(ph, v, g), ph2 = (uv.x*area.z/area.w*.8 + uv.y*.6)*rows - (lo-.5)*3., dk = ss(.36, .06, v); L *= 1.-rule(ph2, dk*.5, grad(ph2));
+  vec2 cu = clamp(uv, 0., 1.); float lo = dot(textureLod(photo, cu, 4.5).rgb, vec3(.3,.55,.15)), li = dot(textureLod(photo, cu, .6).rgb, vec3(.3,.55,.15)), v = clamp(li*.84 + (li-lo)*.95 + .02, .03, .90);
+  float ph = uv.y*rows - (lo-.5)*3.2 - press(p)*1.6, g = grad(ph), L = rule(ph, v, g), ph2 = (uv.x*area.z/area.w*.8 + uv.y*.6)*rows - (lo-.5)*3., dk = ss(.36, .06, v); L *= 1.-rule(ph2, dk*.5, grad(ph2));
   float f = clamp(flood*1.7 - .7*uv.x + lens*1.3*exp(-pow(length(p - eye.xy)/(eye.z), 4.)), 0., 1.); f = f*f*(3.-2.*f);
   vec3 col = mix(mix(ink, paper, L), texture(photo, cu).rgb, rule(ph + .5, f, g)); col = mix(paper, col, im); lay(vec4(col*in0, in0 + sh)); }`;
 

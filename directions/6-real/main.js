@@ -1,8 +1,9 @@
 // One loop: a smoothed scroll position drives everything, so nothing starts or stops abruptly.
 const $ = (s) => document.querySelector(s), root = document.documentElement, calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const hero = $('.hero'), page = $('.page'), head = $('header'), figs = [...document.querySelectorAll('figure')].map((f) => ({ f, pic: f.querySelector('.pic') })), say = $('.say');
+const hero = $('.hero'), page = $('.page'), head = $('header'), figs = [...document.querySelectorAll('.pic')].map((pic) => ({ f: pic.parentElement, pic })), say = $('.say');
 root.classList.add('js'); requestAnimationFrame(() => setTimeout(() => root.classList.add('go'), calm ? 0 : 380));
 say.innerHTML = say.textContent.trim().split(/\s+/).map((w) => `<b>${w}</b>`).join(' '); const words = [...say.children];
+const marks = document.querySelectorAll('section[id]'), links = document.querySelectorAll('nav a');
 const clamp = (v) => Math.min(1, Math.max(0, v)), io = (v) => v * v * (3 - 2 * v), mid = (e) => { const r = e.getBoundingClientRect(); return r; };
 
 // The photo as a living picture: a depth map lets the room move a little behind him, as from a hand-held camera.
@@ -28,7 +29,7 @@ function tick(now) {
   const g = calm ? 0 : io(clamp(s / (H * .75))), c = calm ? 0 : clamp((s - H * 1.1) / (H * 1)), id = g.toFixed(4) + c.toFixed(4) + s.toFixed(1) + H;
   if (id !== key) { key = id; root.style.setProperty('--g', g); root.style.setProperty('--c', c); hero.classList.toggle('next', s > H * .62);
     head.classList.toggle('ink', page.getBoundingClientRect().top < 50);
-    const r = say.getBoundingClientRect(), f = clamp((H * .86 - (r.top + off)) / (H * .62 + r.height * .35)); words.forEach((w, n) => w.classList.toggle('on', calm || f * (words.length + 1) > n + .5));
+    const at = [...marks].filter((m) => m.getBoundingClientRect().top < H * .5).pop(); links.forEach((l) => l.classList.toggle('on', !!at && l.hash === '#' + at.id)); const r = say.getBoundingClientRect(), f = clamp((H * .86 - (r.top + off)) / (H * .62 + r.height * .35)); words.forEach((w, n) => w.classList.toggle('on', calm || f * (words.length + 1) > n + .5));
     for (const { f: fig, pic } of figs) { const q = fig.getBoundingClientRect(), t = clamp((H * 1.05 - (q.top + off)) / (H * .85)), a = clamp((H - (q.top + off)) / (H + q.height)); if (calm) continue; pic.style.setProperty('--s', .72 + .28 * (1 - Math.pow(1 - t, 3))); pic.style.setProperty('--py', (-10.7 + a * 10.7) + '%'); } }
   if (on && s < H * 2.1) { ex += (mx - ex) * (1 - Math.exp(-dt / 420)); ey += (my - ey) * (1 - Math.exp(-dt / 420)); const T = now / 1000; gl.uniform2f(U.m, ex * .016 + Math.sin(T * .31) * .0042, ey * .01 + Math.sin(T * .23 + 1) * .003); gl.uniform1f(U.t, T % 1000); gl.drawArrays(gl.TRIANGLES, 0, 3); cv.classList.add('on'); }
   requestAnimationFrame(tick);

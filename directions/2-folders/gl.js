@@ -28,7 +28,7 @@ renderer.setClearColor(0x000000, 0);
 export const scene = new T.Scene();
 const FOV = 22, DIST = 5 / Math.tan((FOV * Math.PI) / 360);
 export const camera = new T.PerspectiveCamera(FOV, 1, 6, 90);
-export const cam = { th: new S(.42, 46, 13), x: new S(0, 60, 15), y: new S(0, 60, 15), z: new S(0, 46, 13), pan: 0 };
+export const cam = { th: new S(.42, 46, 13), x: new S(0, 60, 15), y: new S(0, 60, 15), z: new S(0, 46, 13) };
 const rt = new T.WebGLRenderTarget(4, 4, { generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter, magFilter: T.LinearFilter, depthBuffer: true });
 const G = { uRT: { value: rt.texture }, uRes: { value: new T.Vector2(1, 1) } };
 
@@ -41,7 +41,7 @@ export function resize() {
   rt.setSize(Math.ceil(w / 4), Math.ceil(ch / 4)); G.uRes.value.set(w * view.dpr, ch * view.dpr);
 }
 export function placeCamera() {
-  const th = cam.th.x, x = cam.x.x + cam.pan, y = cam.y.x, z = cam.z.x;
+  const th = cam.th.x, x = cam.x.x, y = cam.y.x, z = cam.z.x;
   camera.position.set(x, y - Math.sin(th) * DIST, z + Math.cos(th) * DIST);
   camera.up.set(0, Math.cos(th), Math.sin(th)); camera.lookAt(x, y, z); camera.updateMatrixWorld();
 }
@@ -90,7 +90,7 @@ export function frost(tint, deep, glow, h) {
      s/=10.; vec3 g=mix(uC,s.rgb/max(s.a,.02),clamp(s.a*1.15,0.,1.));
      float y=clamp(vL.y/uH+.5,0.,1.);
      vec3 c=mix(uC,g,uG*smoothstep(.05,1.,y)); c=mix(c,uC,.12);
-     c*=1.+.035*(y-.5); c*=lit(n,.45);
+     c*=1.+.035*(y-.5); c*=lit(n,.24);
      float rim=smoothstep(.02,.7,length(n.xy-vec2(0.))*step(abs(vF),.98)); c=mix(c,c+.5*(1.-c),rim*clamp(dot(n,normalize(vec3(-.3,.9,.3))),0.,1.));
      c+=(hash(floor(gl_FragCoord.xy*.5))-.5)*.018; gl_FragColor=vec4(c,1.); }` });
 }

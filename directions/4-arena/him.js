@@ -1,19 +1,13 @@
-// Lucas as a volume: a dense mesh pushed out by a baked depth map, lit again with the lights of the hall.
-import { THREE, V3, mat, scene, tex } from './core.js';
-export async function relief({ map, nmap, w, h, lo, hi, scale, neck, skirt = 0.9 }) {
-  const [a, b] = await Promise.all([tex(map), tex(nmap, false)]); 
-  const g = new THREE.PlaneGeometry(w * scale, h * scale, 150, 186); const u = { t: { value: a }, n: { value: b }, uD: { value: new THREE.Vector2(lo * scale, hi * scale) }, uYaw: { value: 0 }, uPitch: { value: 0 }, uNeck: { value: new THREE.Vector4(...neck) }, uBr: { value: 0 },
-    uLa: { value: new THREE.Color() }, uLb: { value: new THREE.Color() }, uKey: { value: new THREE.Color() }, uFill: { value: 1 }, uRimP: { value: 2.4 }, uFade: { value: 1 } };
-  const m = new THREE.Mesh(g, mat({ transparent: true, depthWrite: true, uniforms: u, vertexShader: /* glsl */`
-    uniform sampler2D n; uniform vec2 uD; uniform float uYaw, uPitch, uBr; uniform vec4 uNeck; varying vec2 v; varying vec3 e, w; varying float hd;
-    void main(){ v = uv; vec3 p = position; float z = mix(uD.x, uD.y, texture2D(n, uv).b); float chest = smoothstep(uNeck.y, uNeck.y - .22, p.y); p.z += z*(1. + .025*uBr*chest); p.y += .0035*uBr*smoothstep(uNeck.y-.30, uNeck.y, p.y); p.x *= 1. + .004*uBr*chest;
-      float k = smoothstep(uNeck.y - .015, uNeck.y + .075, p.y); hd = k; vec3 c = vec3(uNeck.x, uNeck.y, uNeck.z); vec3 q = p - c; float s = sin(uYaw*k), o = cos(uYaw*k); q.xz = vec2(q.x*o + q.z*s, -q.x*s + q.z*o); s = sin(uPitch*k); o = cos(uPitch*k); q.yz = vec2(q.y*o - q.z*s, q.y*s + q.z*o); p = c + q;
-      vec4 W = modelMatrix*vec4(p, 1.); w = W.xyz; e = (inverse(modelMatrix)*vec4(cameraPosition, 1.)).xyz - p; gl_Position = projectionMatrix*viewMatrix*W; }`, fragmentShader: /* glsl */`
-    uniform sampler2D t, n; uniform vec3 uLa, uLb, uKey; uniform float uFill, uRimP, uFade; varying vec2 v; varying vec3 e, w; varying float hd;
-    void main(){ vec4 a = texture2D(t, v); float al = a.a*uFade*smoothstep(0., .02, v.y); if (al < .01) discard; vec2 sm = textureLod(n, v, 4.2).rg*2.-1., xy = mix(sm, texture2D(n, v).rg*2.-1., mix(.5, .34, hd)); vec3 N = vec3(xy, sqrt(max(1.-dot(xy,xy), .02))); vec3 E = normalize(e); float nv = max(dot(N, E), 0.);
-      float rim = pow(1.-nv, uRimP); float edge = smoothstep(.95, .35, a.a); float side = smoothstep(-.45, .45, sm.x); float up = smoothstep(-.4, .8, N.y);
-      float L = dot(a.rgb, vec3(.3,.59,.11)); float skin = smoothstep(.02, .10, a.r - a.b); float gloss = min(.22 + 14.*L, 1.6)*(1.-.75*skin); // curls and folds catch light where the photo is light
-      vec3 rl = uLa*(1.-side)*(.45+.75*up) + uLb*side*(.55+.55*up); vec3 c = a.rgb*uFill*(.35 + .65*nv) + a.rgb*uKey*max(dot(N, normalize(vec3(-.35,.45,.8))), 0.);
-      c += rl*rim*(.10 + gloss*.55); c += rl*edge*.10*rim; c += rl*a.rgb*1.1*pow(1.-nv, .8); gl_FragColor = vec4(c, al); }` }));
-  m.renderOrder = 8; m.frustumCulled = false; const grp = new THREE.Group(); grp.add(m); scene.add(grp); return { grp, m, u, tall: h * scale };
+// Lucas against the light: a black figure with a thin broken rim, standing in the air of the hall. No photo colours.
+import { THREE, mat, ADD, scene, tex } from './core.js';
+export const HIM = { h: 1.8265, w: 0.659, feet: 0.004 }; // metres of the whole picture; the soles sit this far above its lower edge
+export async function him() {
+  const t = await tex('img/him.webp', false), g = new THREE.Group(); scene.add(g); g.position.set(0, 1.2, 0);
+  const u = { t: { value: t }, uBr: { value: 0 }, uRim: { value: 1 }, uFade: { value: 1 } }; const geo = new THREE.PlaneGeometry(HIM.w, HIM.h, 1, 24); geo.translate(0, HIM.h / 2 - HIM.feet * HIM.h, 0);
+  const VS = `uniform float uBr; varying vec2 v; varying vec3 w; void main(){ v = uv; vec3 p = position; float up = smoothstep(.45, .85, v.y); p.y += .0032*uBr*up; p.x *= 1. + .0045*uBr*smoothstep(.5, .75, v.y)*smoothstep(.95, .85, v.y); p.x += .003*sin(uT*.37)*v.y; vec4 q = modelMatrix*vec4(p,1.); w = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }`;
+  const m = new THREE.Mesh(geo, mat({ transparent: true, depthWrite: false, uniforms: u, vertexShader: VS, fragmentShader: `uniform sampler2D t; uniform float uRim, uFade; varying vec2 v; varying vec3 w; void main(){ vec4 s = texture2D(t, v); float a = smoothstep(.10, .86, s.r)*uFade; if (a < .004) discard;
+      float left = smoothstep(.75, .25, v.x), head = smoothstep(.84, .90, v.y); float lit = uOn*(1.-uOff); vec3 cool = POW*(.40 + .5*head)*lit, warm = SAF*(.30*left*(1.-head) + .16*left*head)*uSign; vec3 c = vec3(.0011,.0017,.0050) + (cool + warm)*s.g*uRim*1.5; gl_FragColor = vec4(c, a); }` })); m.renderOrder = 8; g.add(m);
+  // haze behind him: the crowd's light hanging in the air, brightest round head and shoulders
+  const hz = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 4.2), mat({ ...ADD, uniforms: u, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: `uniform float uFade; varying vec2 v; void main(){ float d = dot(v*vec2(1., .92), v*vec2(1., .92)); float a = exp(-d*3.4)*smoothstep(1., .55, d); float s = .85 + .15*sin(v.x*7. + uT*.21)*sin(v.y*5. - uT*.17); gl_FragColor = vec4((POW*.020 + COB*.055)*a*s*uOn*(1.-uOff)*uFade, 0.); }` })); hz.position.set(0, 1.42, -0.25); hz.renderOrder = 7; g.add(hz);
+  return { g, u, t, m };
 }

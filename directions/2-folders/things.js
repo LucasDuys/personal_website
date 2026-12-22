@@ -159,7 +159,7 @@ void main(){ vec3 n=normalize(vN); vec2 q=vL/vec2(1.3,1.95)+.5; float his=step(.
   }
   paint(font) { const c = this.tex.image; const W = 208, H = 312; c.width = W * 10; c.height = H * 7; const g = c.getContext('2d');
     for (let i = 0; i < 70; i++) { const x = (i % 10) * W, y = Math.floor(i / 10) * H, his = i === 1; g.save(); g.translate(x, y); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = his ? '#B3123A' : i % 2 ? '#ffffff' : '#fbfbfa'; g.fillRect(0, 0, W, H); g.fillStyle = his ? '#FBE8B5' : '#141414';
-      g.font = `600 ${his ? 190 : 25}px ${font}`; g.textAlign = his ? 'center' : 'right'; g.textBaseline = 'alphabetic'; if (his) g.fillText('2', W / 2, H / 2 + 68); else { g.fillText(String(i + 1), W - 12, 34); g.fillStyle = '#d9d9d6'; g.fillRect(24, H - 34, W - 48, 5); g.fillRect(24, H - 50, (W - 48) * (.35 + .6 * rnd(i)), 5); } g.restore(); }
+      g.font = `600 ${his ? 190 : 19}px ${font}`; g.textAlign = his ? 'center' : 'right'; g.textBaseline = 'alphabetic'; if (his) g.fillText('2', W / 2, H / 2 + 68); else { g.fillText(String(i + 1), W - 6, 27); g.fillStyle = '#d9d9d6'; g.fillRect(24, H - 34, W - 48, 5); g.fillRect(24, H - 50, (W - 48) * (.35 + .6 * rnd(i)), 5); } g.restore(); }
     this.tex.needsUpdate = true; }
   step(d) { for (const o of this.b) { for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's']) o[k].step(d); o.bend.t = clamp(Math.hypot(o.x.v, o.y.v) * .005, 0, .12); o.bend.step(d); } }
   snap() { for (const o of this.b) for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's', 'bend']) o[k].set(o[k].t); }

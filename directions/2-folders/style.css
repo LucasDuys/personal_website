@@ -17,9 +17,9 @@ section { height: 96lvh } section:last-child { height: 100lvh }
 
 /* the words: one place, one size, for the whole page */
 .ink { position: fixed; z-index: 0; left: 4.2vw; top: 31vh; width: 37.5vw; pointer-events: none }
-h1, h2, h3 { font-size: min(7.15vw, 17vh); font-weight: 560; letter-spacing: -.045em; line-height: 1.02; margin: 0 0 .2em -.05em; padding: 0 0 .12em .02em; overflow: clip }
+h1, h2, h3 { font-size: min(7.15vw, 17vh); font-weight: 560; letter-spacing: -.045em; line-height: 1.02; margin: 0 0 .06em -.05em; padding: 0 0 .14em .02em; overflow: clip }
 h1 span, h2 span, h3 span { display: block; transform: translateY(118%); transition: transform .16s cubic-bezier(.5,0,.9,.5) }
-.ink > p, .ink div p { font-size: clamp(19px, 1.62vw, 44px); line-height: 1.28; letter-spacing: -.02em; max-width: 21.5em; opacity: 0; transition: opacity .12s; text-wrap: pretty } .ink p + p { margin-top: .9em }
+.ink > p, .ink div p { font-size: clamp(19px, 1.8vw, 50px); line-height: 1.27; letter-spacing: -.02em; max-width: 20em; opacity: 0; transition: opacity .12s; text-wrap: pretty } .ink p + p { margin-top: .9em }
 .ink.cur { pointer-events: auto } .ink.cur span { transform: none; transition: transform .5s .15s var(--out) } .ink.cur p { opacity: 1; transition: opacity .3s .2s }
 .ink.past span { transform: translateY(-118%) } .ink.still span { transition: none !important }
 .ink a { text-underline-offset: .2em; text-decoration-thickness: .06em; text-decoration-color: #b4b4b1; transition: text-decoration-color .15s } .ink a:hover { text-decoration-color: currentColor }

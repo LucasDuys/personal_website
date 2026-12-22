@@ -7,22 +7,22 @@ const float BAND = .42;
 float wave(vec2 p, float seed){ float d = mix(length(p - uOrigin) / uReach, seed, uJit); return clamp((uP * (1. + BAND) - d) / BAND, 0., 1.); }
 `;
 const TONE = `
-struct Pic { vec4 rect; vec4 k; vec2 act; };   // k: mode (0 none, 1 tone, 2 relief), invert, lod, gain
+struct Pic { vec4 rect; vec4 k; vec2 act; vec4 fade; };   // k: mode (0 none, 1 tone, 2 relief), invert, lod, gain
 uniform Pic uPicA, uPicB; uniform sampler2D uToneA, uToneB; uniform vec3 uLight; // xy px, z depth px
 float toneOf(Pic p, sampler2D t, vec2 at, float lodBias){
   if (p.k.x < .5) return 0.;
   vec2 uv = (at - p.rect.xy) / p.rect.zw;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return 0.;
   vec4 s = textureLod(t, uv, max(0., p.k.z - lodBias));
-  if (p.k.x < 1.5) { float v = mix(s.r, s.g, uv.x < .5 ? p.act.x : p.act.y); return clamp((p.k.y > .5 ? 1. - v : v) * p.k.w, 0., 1.); }
+  if (p.k.x < 1.5) { float v = mix(s.r, s.g, uv.x < .5 ? p.act.x : p.act.y); return clamp((p.k.y > .5 ? 1. - v : v) * p.k.w, 0., 1.) * smoothstep(p.fade.x, p.fade.y, at.x) * smoothstep(p.fade.z, p.fade.w, at.y); }
   float m = smoothstep(.04, .16, s.b); if (m <= 0.) return 0.;
   vec2 n = s.rg * 2. - 1.; float nz = sqrt(max(0., 1. - dot(n, n))), alb = clamp((s.b - .157) / .843, 0., 1.);
   vec3 l = normalize(vec3((uLight.xy - at) / p.rect.w, uLight.z));
-  float dif = max(0., dot(vec3(n, nz), l)), rim = pow(1. - nz, 2.5);
+  float dif = max(0., dot(vec3(n, nz), l)), rim = pow(1. - nz, 2.5) * smoothstep(.02, .22, alb);
   float body = p.k.w > .5 ? alb * (.42 + .75 * dif) + rim * (.15 + .8 * max(0., dot(n, l.xy))) : alb * (.05 + 1.08 * dif) + rim * (.24 + 1.1 * max(0., dot(n, l.xy)));
   return clamp(body * m, 0., 1.);
 }
-bool covers(Pic p, sampler2D t, vec2 at){ vec2 uv = (at - p.rect.xy) / p.rect.zw; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return false; return p.k.x < 1.5 || textureLod(t, uv, p.k.z).b > .06; }
+bool covers(Pic p, sampler2D t, vec2 at){ vec2 uv = (at - p.rect.xy) / p.rect.zw; if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) return false; return at.x > p.fade.y && at.y > p.fade.w; }
 float rad(float t, float pitch){ return pitch * .6 * sqrt(t); }
 `;
 const QUAD = `vec2 corner = vec2(gl_VertexID & 1, gl_VertexID >> 1) * 2. - 1.;`;
@@ -30,7 +30,8 @@ const place = `gl_Position = vec4(pos.x / uRes.x * 2. - 1., 1. - pos.y / uRes.y 
 
 const DOT_V = COMMON + TONE + `
 layout(location=0) in vec2 aHome; layout(location=1) in vec4 aA; layout(location=2) in vec4 aB; layout(location=3) in float aSeed;
-uniform vec3 uInkA[3], uInkB[3]; uniform sampler2D uForce; uniform vec4 uRing[4]; uniform vec4 uLens; uniform float uIntro, uTime, uFlight, uBreath;
+uniform vec3 uInkA[3], uInkB[3]; uniform sampler2D uForce; uniform vec4 uRing[4]; uniform vec4 uLens; uniform float uIntro, uFlight; uniform vec4 uKeepA, uKeepB;
+float outside(vec4 k, vec2 p){ vec2 d = max(k.xy - p, p - k.zw); return smoothstep(0., uPitch * 1.5, max(d.x, d.y)); }
 out vec2 v; flat out float vR; flat out vec3 vC;
 void main(){ ${QUAD}
   float q = wave(aA.xy, aSeed), back = step(.5, q);
@@ -52,7 +53,7 @@ void main(){ ${QUAD}
   // the hand: a slow swirl kept in a small force map, plus rings from a press
   vec3 f = texture(uForce, pos / uRes).xyz; pos += f.xy; r += min(r * .55 + uPitch * .05, uPitch * .3) * f.z;
   for (int i = 0; i < 4; i++) { vec4 g = uRing[i]; if (g.w <= 0.) continue; vec2 d = pos - g.xy; float D = length(d) + .001, x = (D - g.z) / (uPitch * 9.), k = exp(-x * x) * g.w; pos += d / D * k * uPitch * 1.5; r += k * min(r * .8 + uPitch * .1, uPitch * .42); }
-  r *= 1. + uBreath * .22 * sin(length(aHome - uRes * vec2(.5, .42)) / uPitch * .11 - uTime * 1.15);
+  r *= uP < .5 ? outside(uKeepA, pos) : outside(uKeepB, pos); // nothing ever crosses the text
   if (uIntro < 1.) { float d = length(aHome - uRes * .5) / length(uRes) * 1.6; float i = clamp((uIntro * 1.6 - d) / .6, 0., 1.); r = mix(uPitch * .36 * smoothstep(0., .5, i), r, smoothstep(.5, 1., i)); }
   if (uLens.w > .5 && length(aHome - uLens.xy) < uLens.z && (uP < .5 ? covers(uPicA, uToneA, aHome) : covers(uPicB, uToneB, aHome))) r = 0.;
   if (r < .05) { gl_Position = vec4(2., 2., 0., 1.); return; }
@@ -145,7 +146,7 @@ export function createField(canvas) {
 
   const pic = (P, n, s) => {
     const t = s.tone, m = !t || !s.rect ? 0 : s.mode, r = s.rect || [0, 0, 1, 1];
-    gl.uniform4f(P.u[`uPic${n}.rect`], ...r); gl.uniform4f(P.u[`uPic${n}.k`], m, s.invert ? 1 : 0, t ? Math.max(0, Math.log2(F.pitch * t.w / r[2])) : 0, s.gain ?? (m === 2 ? 0 : 1)); if (P.u[`uPic${n}.act`]) gl.uniform2f(P.u[`uPic${n}.act`], ...(s.act || [0, 0]));
+    gl.uniform4f(P.u[`uPic${n}.rect`], ...r); gl.uniform4f(P.u[`uPic${n}.k`], m, s.invert ? 1 : 0, t ? Math.max(0, Math.log2(F.pitch * t.w / r[2])) : 0, s.gain ?? (m === 2 ? 0 : 1)); gl.uniform4f(P.u[`uPic${n}.fade`], ...(s.fade || [-2, -1, -2, -1])); if (P.u[`uPic${n}.act`]) gl.uniform2f(P.u[`uPic${n}.act`], ...(s.act || [0, 0]));
   };
   const bind = (unit, t, loc) => { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, t || blank); gl.uniform1i(loc, unit); };
   const flat = (a) => [].concat(...a);
@@ -164,7 +165,7 @@ export function createField(canvas) {
     common(dot); const u = dot.u, L = st.lens;
     pic(dot, 'A', A); pic(dot, 'B', B); bind(0, A.tone, u.uToneA); bind(1, B.tone, u.uToneB); bind(2, forceTex, u.uForce);
     gl.uniform3f(u.uLight, ...st.light); gl.uniform3fv(u.uInkA, flat(A.ink)); gl.uniform3fv(u.uInkB, flat(B.ink)); gl.uniform4fv(u.uRing, st.rings); gl.uniform4f(u.uLens, L.x, L.y, L.r, L.r > pitch * 2 && (p < .5 ? A : B).photo ? 1 : 0);
-    gl.uniform1f(u.uIntro, st.intro); gl.uniform1f(u.uTime, st.time); gl.uniform1f(u.uFlight, st.flight ?? .16); gl.uniform1f(u.uBreath, st.breath ?? 0);
+    gl.uniform1f(u.uIntro, st.intro); gl.uniform4f(u.uKeepA, ...(A.keep || [-9, -9, -8, -8])); gl.uniform4f(u.uKeepB, ...(B.keep || [-9, -9, -8, -8])); gl.uniform1f(u.uFlight, st.flight ?? .16);
     gl.bindVertexArray(vao); gl.enableVertexAttribArray(1); gl.enableVertexAttribArray(2);
     gl.bindBuffer(gl.ARRAY_BUFFER, A.buf); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(1, 1);
     gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(2, 1);

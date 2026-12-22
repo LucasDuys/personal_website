@@ -1,70 +1,56 @@
-# Bakes the relief maps and the graded talk photo. Run: uv run --no-project --with numpy --with pillow --with scipy python tools/bake.py
+# Bakes the silhouette and the graded talk photo. Run: uv run --no-project --with numpy --with pillow --with scipy python tools/bake.py
 import os, numpy as np
-from PIL import Image
+from PIL import Image, ImageDraw
 from scipy import ndimage as nd
-from scipy.sparse import lil_matrix, csr_matrix
-from scipy.sparse.linalg import spsolve
 H = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); SH = os.path.join(H, '../_shared/photos/'); OUT = os.path.join(H, 'img/')
 
-def inflate(mask, s=4):
-    """Balloon height of a mask: sqrt of the Poisson solution, 0 at the outline, 1 at the fattest point."""
-    m = np.array(Image.fromarray((mask * 255).astype('uint8')).resize((mask.shape[1] // s, mask.shape[0] // s), Image.BOX)) > 127
-    m[0, :] = m[:, 0] = m[:, -1] = False
-    idx = -np.ones(m.shape, int); ys, xs = np.nonzero(m); idx[ys, xs] = np.arange(len(ys)); n = len(ys)
-    r, c, v = [np.arange(n)], [np.arange(n)], [np.full(n, 4.0)]
-    for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
-        y2 = np.clip(ys + dy, 0, m.shape[0] - 1); j = idx[y2, xs + dx]; ok = j >= 0
-        # the body goes on below the picture: mirror there, so the relief does not close at the bottom edge
-        r.append(np.nonzero(ok)[0]); c.append(j[ok]); v.append(-np.ones(ok.sum()))
-    u = spsolve(csr_matrix((np.concatenate(v), (np.concatenate(r), np.concatenate(c))), (n, n)), np.ones(n))
-    h = np.zeros(m.shape); h[ys, xs] = np.sqrt(np.maximum(u, 0)); h /= h.max()
-    return np.array(Image.fromarray(h.astype('float32')).resize((mask.shape[1], mask.shape[0]), Image.BICUBIC)).clip(0, 1)
 
-def gauss(shape, cx, cy, sx, sy): y, x = np.mgrid[:shape[0], :shape[1]]; return np.exp(-((x - cx) / sx) ** 2 - ((y - cy) / sy) ** 2)
-
-def relief(src, dst, depth_fn, erode, hair_y, detail, scale=0.5, clean=False):
-    im = Image.open(SH + src).convert('RGBA'); a = np.array(im).astype(float); al = a[..., 3] / 255; rgb = a[..., :3]
-    m = al > 0.6; lab, n = nd.label(m); m = lab == (np.argmax(nd.sum(m, lab, range(1, n + 1))) + 1); m = nd.binary_fill_holes(m)
-    core = nd.binary_erosion(m, iterations=erode, border_value=1)
-    dist, (iy, ix) = nd.distance_transform_edt(~nd.binary_erosion(core, iterations=3, border_value=1), return_indices=True)
-    rgb = rgb[iy, ix]; rgb = np.where((dist > 0)[..., None], nd.gaussian_filter(rgb, (1.2, 1.2, 0)), rgb)
-    if clean: # bits of the bright room that show through the curls
-        l0 = rgb @ [0.3, 0.59, 0.11]; bright = (l0 > 62) & (rgb[..., 0] - rgb[..., 2] < 42) & (np.arange(a.shape[0])[:, None] < 262)
-        f = nd.gaussian_filter(nd.binary_dilation(bright, iterations=2).astype(float), 1.5)[..., None]; rgb = rgb * (1 - f) + rgb * (34 / np.maximum(l0, 34))[..., None] * f
-    sm = nd.gaussian_filter(core.astype(float), 2.2); alpha = np.clip((sm - 0.32) / 0.42, 0, 1)
-    # curls at the outline of the hair: the outline follows the light and dark of the hair itself instead of a smooth cut
-    L = rgb @ [0.3, 0.59, 0.11]; hp = L - nd.gaussian_filter(L, 9); hp = hp / (np.abs(hp).max() + 1e-6)
-    y = np.arange(a.shape[0])[:, None]; hair = np.clip((hair_y - y) / 40, 0, 1)
-    rs = np.random.default_rng(4); nz = nd.gaussian_filter(rs.standard_normal(L.shape), 5); nz /= nz.std(); nz2 = nd.gaussian_filter(rs.standard_normal(L.shape), 2.0); nz2 /= nz2.std()
-    wide = nd.gaussian_filter(core.astype(float), 6); ah = np.clip((wide - 0.40 + 0.10 * nz + 0.05 * nz2) / 0.22, 0, 1); alpha = alpha * (1 - hair) + ah * hair
-    d = depth_fn(m, L)
-    hd = nd.gaussian_filter(L, 1.6) - nd.gaussian_filter(L, 8); d2 = d + detail * hd * np.clip(hair + 0.12, 0, 1) / 255
-    ds = nd.gaussian_filter(d2, 1.2); gy, gx = np.gradient(ds); nx, ny, nz_ = -gx, gy, np.ones_like(gx); l = np.sqrt(nx**2 + ny**2 + 1); keep = nd.binary_dilation(m, iterations=10); nx, ny = nx / l * keep, ny / l * keep
-    W, Hh = im.size; out = np.dstack([rgb, alpha * 255]).clip(0, 255).astype('uint8'); Image.fromarray(out, 'RGBA').save(OUT + dst + '.webp', quality=86, alpha_quality=92, method=6, exact=True)
-    lo, hi = d.min(), d.max(); n8 = np.dstack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, (nd.gaussian_filter(d, 2) - lo) / (hi - lo)]) * 255
-    Image.fromarray(n8.clip(0, 255).astype('uint8')).resize((int(W * scale), int(Hh * scale)), Image.LANCZOS).save(OUT + dst + '-n.webp', lossless=True, method=6)
-    print(dst, W, Hh, 'depth px', round(lo, 1), round(hi, 1), [os.path.getsize(OUT + dst + e) for e in ('.webp', '-n.webp')]); return d
-
-def back(m, L):
-    h, w = m.shape; y, x = np.mgrid[:h, :w]
-    head = m & (y < 330); torso = m & (y > 318); pad = np.vstack([torso, torso[-1:].repeat(500, 0)])
-    hd = inflate(np.vstack([np.zeros((40, w), bool), head]))[40:]; to = inflate(pad)[:h]
-    # the back of a head is a ball, the neck a cylinder that sits deeper, the back a broad flat cylinder with a spine and shoulder blades
-    zhead = 150 * hd ** 0.9 - 40; zneck = 85 * np.clip(1 - ((x - 420) / 105) ** 2, 0, 1) ** 0.5 - 62
-    zt = 165 * to ** 0.75 + 16 * gauss(m.shape, 270, 610, 90, 130) + 16 * gauss(m.shape, 590, 610, 90, 130) - 7 * gauss(m.shape, 430, 700, 60, 300)
-    k = np.clip((y - 262) / 40, 0, 1); z = np.where(y < 300, np.maximum(zhead * (1 - k) + zneck * k, zneck * (y > 240) - 200 * (y <= 240)), zneck)
-    t = np.clip((y - 318) / 26, 0, 1); t = t * t * (3 - 2 * t); z = np.maximum(z * (1 - t) + zt * t, np.where(y > 330, zt, -99)); return nd.gaussian_filter(z, 5) * m
-
-def front(m, L):
-    h, w = m.shape; y, x = np.mgrid[:h, :w]; head = m & (y < 800); torso = m & (y > 740)
-    hd = inflate(np.vstack([np.zeros((40, w), bool), head]))[40:]; to = inflate(np.vstack([torso, torso[-1:].repeat(600, 0)]))[:h]
-    g = lambda *k: gauss(m.shape, *k)
-    zh = 250 * hd ** 0.8 + 52 * g(690, 485, 42, 58) + 26 * g(690, 400, 26, 90) - 20 * g(600, 408, 52, 26) - 20 * g(782, 392, 52, 26) + 16 * g(697, 598, 80, 28) + 18 * g(700, 690, 80, 40) + 14 * g(690, 330, 150, 40)
-    t = np.clip((y - 720) / 60, 0, 1); t = t * t * (3 - 2 * t); neck = np.clip((y - 640) / 80, 0, 1) * 90
-    return nd.gaussian_filter((zh - neck) * (1 - t) + (230 * to ** 0.7 - 70) * t, 6) * m
-
-relief('back-cut.webp', 'back', back, 5, 300, 420, clean=True)
-relief('portrait-cut.webp', 'front', front, 6, 420, 260, 0.4)
+# ---- him against the light: only alpha and a rim, no photo colours ----
+# matte from the original photo: his hair and sweater are dark, the room behind is bright, so the strands come from the photo itself
+S = 3; X0, Y0, X1, Y1 = 540, 160, 992, 713 # his part of back.webp
+src = np.array(Image.open(SH + 'back.webp').convert('RGB').crop((X0, Y0, X1, Y1)).resize(((X1 - X0) * S, (Y1 - Y0) * S), Image.LANCZOS)).astype(float); L = src @ [0.3, 0.59, 0.11]; h, w = L.shape
+cut = Image.open(SH + 'back-cut.webp').convert('RGBA').split()[3]
+# where the cut-out lies on the photo: 850 x 1056 is 2 x a crop that starts at SX, SY
+def put(sx, sy): m = Image.new('L', (1102, 713)); m.paste(cut.resize((425, 528), Image.LANCZOS), (sx, sy)); return m
+gray = np.array(Image.open(SH + 'back.webp').convert('L')).astype(float); best = None
+for sx in range(545, 557):
+    for sy in range(178, 192):
+        m = np.array(put(sx, sy)) > 128; ring = nd.binary_dilation(m, iterations=3) & ~nd.binary_dilation(m); s = gray[ring].mean() - gray[m].mean()
+        if best is None or s > best[0]: best = (s, sx, sy)
+print('cut-out at', best); hard = np.array(put(*best[1:]).crop((X0, Y0, X1, Y1)).resize((w, h), Image.LANCZOS)).astype(float) / 255
+hard = nd.gaussian_filter((hard > 0.5).astype(float), 3) > 0.5
+y, x = np.mgrid[:h, :w]; core = nd.binary_erosion(hard, iterations=8 * S // 2, border_value=1); wide = nd.binary_dilation(hard, iterations=7 * S)
+fg = nd.minimum_filter(L, 9); bgm = np.where(wide, np.nan, L); ok = ~wide; k = nd.gaussian_filter(ok.astype(float), 14 * S) + 1e-6; bg = nd.gaussian_filter(np.where(ok, L, 0), 14 * S) / k # brightness of the room next to him
+a = np.clip((bg - L - 0.10 * bg) / (0.62 * bg), 0, 1); a = np.where(core, 1, np.where(wide, a, 0))
+chin = 128 * S # below the hair the plain outline is better: skin and the people behind him are neither dark nor bright
+soft = nd.gaussian_filter(hard.astype(float), 1.6); hair = np.clip((chin - y) / (10.0 * S), 0, 1) * np.where((x > 214 * S) & (y > 104 * S), 0, 1); a = a * hair + soft * (1 - hair); a = np.maximum(a, core)
+lab, n = nd.label(a > 0.25); big = nd.sum(a > 0.25, lab, range(1, n + 1)); a = a * nd.gaussian_filter(nd.binary_dilation(np.isin(lab, 1 + np.nonzero(big > 60)[0]), iterations=3).astype(float), 1)
+OUT_H = int(1.80 / 0.56 * 418 * S); full = np.zeros((OUT_H + 40, w + 120)); full[20:20 + h, 60:60 + w] = a # 418 px are his shoulders, 0.56 m
+# from the hem down he is drawn: straight trousers, weight on both feet, a hand at each side of what the photo shows
+im = Image.new('L', (full.shape[1] * 2, full.shape[0] * 2)); d = ImageDraw.Draw(im); F = full.shape[0] - 20; T = 20 + h
+def curve(pts, n=40): # smooth closed outline through the points
+    p = np.array(pts, float); m = len(p); o = []
+    for i in range(m):
+        p0, p1, p2, p3 = p[i - 1], p[i], p[(i + 1) % m], p[(i + 2) % m]
+        for t_ in np.linspace(0, 1, n, endpoint=False): o.append(0.5 * (2 * p1 + (p2 - p0) * t_ + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t_ ** 2 + (3 * p1 - p0 - 3 * p2 + p3) * t_ ** 3))
+    return [(q[0] * 2, q[1] * 2) for q in o]
+np.save('/tmp/arena-a.npy', a) if os.environ.get('DBG') else None
+edgeL = 60 + int(np.nonzero(a[h - 6] > 0.5)[0].min()); edgeR = 60 + int(np.nonzero(a[h - 6] > 0.5)[0].max()); print('hem', edgeL, edgeR, 'height', F, 'top of drawn part', T)
+W0 = edgeR - edgeL; hipL, hipR = edgeL + 0.02 * W0, edgeR - 0.13 * W0; cx = (hipL + hipR) / 2; K = F - T; crotch = T + 0.205 * K
+full[T - 140:, :edgeL + 5] = 0 # cloth he holds, not him
+torso = [(edgeL + 90, T - 130), (edgeL + 5, T - 50), (edgeL + 4, T + 0.02 * K), (hipL + 2, T + 0.14 * K), (hipL - 6, T + 0.18 * K), (cx, crotch + 20), (hipR + 6, T + 0.18 * K), (hipR, T + 0.14 * K), (hipR - 4, T - 50), (hipR - 90, T - 130)]; d.polygon(curve(torso), fill=255)
+def leg(o, i, fo, fi, kn): d.polygon(curve([(o, T + 0.12 * K), (o + (fo - o) * 0.42 + kn, T + 0.58 * K), (fo, T + 0.90 * K), (fo + 6 * np.sign(fi - fo), F - 72), (fo + 34 * np.sign(fi - fo), F - 54), (fi - 34 * np.sign(fi - fo), F - 54), (fi - 6 * np.sign(fi - fo), F - 72), (fi, T + 0.90 * K), (i + (fi - i) * 0.42 + kn * 0.4, T + 0.60 * K), (i, crotch - 30)]), fill=255)
+leg(hipL - 4, cx + 6, hipL - 6, hipL + 0.30 * W0, -8); leg(hipR + 4, cx - 6, hipR + 34, hipR - 0.27 * W0, 6)
+for fx in (hipL + 0.135 * W0, hipR - 0.105 * W0 + 14): d.polygon(curve([(fx - 84, F - 34), (fx - 92, F - 14), (fx - 78, F - 1), (fx, F), (fx + 78, F - 1), (fx + 92, F - 14), (fx + 84, F - 34), (fx + 70, F - 110), (fx - 70, F - 110)]), fill=255)
+hx = edgeR - 64; d.polygon(curve([(edgeR - 2, T - 90), (edgeR + 1, T + 0.08 * K), (edgeR - 8, T + 0.16 * K), (edgeR - 10, T + 0.22 * K), (edgeR - 34, T + 0.272 * K), (edgeR - 88, T + 0.276 * K), (edgeR - 112, T + 0.22 * K), (edgeR - 104, T + 0.14 * K), (edgeR - 118, T - 60)]), fill=255) # the arm that hangs
+draw = nd.gaussian_filter(np.array(im.resize((full.shape[1], full.shape[0]), Image.LANCZOS)).astype(float) / 255, 1.6); full = np.maximum(full, draw)
+# light from the hall: it comes from in front of him and above, so it only gets round the edge, uneven, most in the curls
+g1 = nd.gaussian_filter(full, 2.2); band = full * (1 - nd.gaussian_filter(full, 5)) * 2; gy, gx = np.gradient(nd.gaussian_filter(full, 6)); gl = np.hypot(gx, gy) + 1e-5; up = np.clip(gy / gl, -0.3, 1); up = np.clip(0.25 + 0.9 * up, 0.06, 1)
+rs = np.random.default_rng(7); nz = nd.gaussian_filter(rs.standard_normal(full.shape), 26); nz /= nz.std(); nf = nd.gaussian_filter(rs.standard_normal(full.shape), 5); nf /= nf.std()
+yy = np.arange(full.shape[0])[:, None] - 20; hairy = np.clip((112 * S - yy) / (14 * S), 0, 1); lum = np.zeros_like(full); lum[20:20 + h, 60:60 + w] = np.clip((nd.gaussian_filter(L, 1.2) - nd.gaussian_filter(L, 12)) / 26, 0, 1.4)
+deep = nd.distance_transform_edt(full > 0.5); curls = hairy * np.exp(-deep / (6.5 * S)) * (0.10 + 1.0 * lum) * (full > 0.05)
+rim = band * up * (1 - hairy) * np.clip(0.55 + 0.42 * nz, 0.05, 1.2) * (yy < T) + band * hairy * np.clip(0.5 + 0.35 * nz + 0.3 * nf, 0.05, 1.3) * 0.8 + curls * 0.9 * np.clip(0.7 + 0.4 * nz, 0, 1.3) + band * 0.16 * (yy >= T)
+sc = 0.5; o = np.dstack([full, np.clip(rim, 0, 1), np.zeros_like(full)]) * 255; o = Image.fromarray(o.clip(0, 255).astype('uint8')).resize((int(full.shape[1] * sc), int(full.shape[0] * sc)), Image.LANCZOS); o.save(OUT + 'him.webp', quality=92, method=6); print('him', o.size, os.path.getsize(OUT + 'him.webp'), 'feet at', F / full.shape[0], 'm per px', 0.56 / 418 / S / sc)
 
 # talk photo: him in his own colours, the room in midnight and powder blue, the gold curtain stays saffron
 t = np.array(Image.open(SH + 'talk.webp').convert('RGB')).astype(float) / 255; cut = Image.open(SH + 'talk-cut.webp').convert('RGBA').split()[3]

@@ -22,75 +22,74 @@
 <main id="main">
 <div id="stage">
 
-  <section id="now" class="on-dark">
-    <h1><span class="big tl" data-keep="type" data-line><span>Lucas</span></span> <span class="big br" data-keep="type" data-line><span>Duys</span></span></h1>
-    <p class="mid bl" data-keep="type"><span>Building in<br>stealth right now.</span></p>
+  <section id="now">
+    <h1><span class="name" data-keep="type" data-line>Lucas</span> <span class="name last" data-keep="type" data-line>Duys</span></h1>
+    <p data-keep>Building in stealth right now.</p>
   </section>
 
-  <section id="antler" class="on-dark" aria-label="2 of 10,000">
-    <h2><span class="big tl" data-keep="type" data-line><span><i>2</i> of</span></span> <span class="big br" data-keep="type" data-line><span>10,000</span></span></h2>
-    <div class="bl note" data-keep><p class="mid"><span>Backed by Antler.</span></p><p class="txt"><span>2 of 10,000 applicants got backed this cohort: my co-founder and me.</span></p></div>
+  <section id="antler">
+    <div class="say" data-keep><h2 data-line>2 of 10,000</h2>
+    <p>2 of 10,000 applicants got backed by Antler this cohort: my co-founder and me.</p></div>
   </section>
 
-  <section id="contest" class="on-light" aria-label="2nd of 70">
-    <h2><span class="big bl" data-keep="type" data-line><span><i>2nd</i> of 70</span></span></h2>
-    <div class="br note" data-keep><p class="mid"><span>TU/e Contest,<br>with Stacklink.<br>3,000 euros.</span></p></div>
+  <section id="contest">
+    <div class="say" data-keep><h2 data-line>2nd of 70</h2>
+    <p>At the TU/e Contest, with Stacklink. The prize was 3,000 euros.</p></div>
   </section>
 
-  <section id="cape" class="on-dark" aria-label="500x at Cape.io">
-    <h2 class="big tl" data-keep="type" data-line><span>500x</span></h2>
-    <p class="mid tr at" data-keep><span>At Cape.io</span></p>
-    <dl data-keep data-line>
-      <div><dt><span>inputs per run</span></dt><dd class="mid"><span><i>20</i> to 10,000</span></dd></div>
-      <div><dt><span>seconds</span></dt><dd class="mid"><span>55 to about 8</span></dd></div>
-      <div><dt><span>tokens per run</span></dt><dd class="mid"><span>190k to 1.2k</span></dd></div>
-      <div><dt><span>accuracy</span></dt><dd class="mid"><span>98%</span></dd></div>
-    </dl>
+  <section id="cape">
+    <div class="say" data-keep><h2 data-line>500x</h2>
+    <p>At Cape.io I took a run from 20 inputs to 10,000. In about 8 seconds instead of 55, at 98 percent accuracy, with 1.2k tokens instead of 190k.</p></div>
   </section>
 
-  <section id="talk" class="on-dark" aria-label="Lucas giving a talk, microphone in hand"><img class="still-only" src="../_shared/photos/talk.webp" alt="Lucas giving a talk, microphone in hand" loading="lazy"></section>
-  <section id="back" class="on-light" aria-label="Lucas from behind, looking at a full room"><img class="still-only" src="../_shared/photos/back.webp" alt="Lucas from behind, looking at a full room" loading="lazy"></section>
+  <section id="stage-room">
+    <div class="say" data-keep><h2 data-line>On stage</h2>
+    <p>And at the back of the room when it is someone else's turn.</p></div>
+    <div class="sr">Photo of Lucas giving a talk with a microphone in hand, then a photo of him from behind, watching a full room.</div>
+  </section>
 
-  <section id="recall" class="on-light" aria-label="Recall">
-    <h2 class="big tl" data-keep="type" data-line><span>Recall</span></h2>
-    <p class="mid lead" data-keep><span>A Mac app that remembers the pages and chats you see. Right Option writes your reply, in your own voice.</span></p>
-    <button class="key" id="opt" type="button" aria-label="Right Option: write the reply" data-key><b>option</b></button>
-    <div class="plate chat" data-keep data-line>
+  <section id="recall" class="light">
+    <div class="say" data-keep><h2 data-line>Recall</h2>
+    <p>My Mac app that remembers the pages and chats you see. Tap the right Option key and it writes your reply, in your own voice.</p></div>
+    <button class="key" id="opt" type="button" aria-label="Right Option: write the reply"><b>option</b></button>
+    <div class="plate chat" data-keep>
       <header><b id="who">Noor</b><img id="doug" src="../_shared/doug/ahead.svg" alt="" width="120" height="120"></header>
       <ol id="msgs" aria-live="polite"></ol>
       <form id="reply"><textarea id="draft" rows="3" aria-label="Your reply" spellcheck="false" autocomplete="off"></textarea><button class="btn" type="submit" disabled>Send</button></form>
     </div>
   </section>
 
-  <section id="recall-find" class="on-light" aria-label="Recall finds the page">
-    <h2 class="huge tl" data-keep="type" data-line><span>That page<br>I saw<br>yesterday</span></h2>
-    <p class="mid lead" data-keep><span>Tab, Tab. The link is there.</span></p>
-    <div class="keys" data-key><button class="key" type="button" id="tab1" aria-label="Tab, first press"><b>tab</b></button><button class="key" type="button" id="tab2" aria-label="Tab, second press"><b>tab</b></button></div>
-    <div class="plate prompt" data-keep data-line>
+  <section id="recall-find" class="light">
+    <div class="say" data-keep><h2 data-line>Recall</h2>
+    <p>Write "that page I saw yesterday" in a prompt, press Tab twice, and the link is there.</p></div>
+    <div class="keys"><button class="key" type="button" id="tab1" aria-label="Tab, first press"><b>tab</b></button><button class="key" type="button" id="tab2" aria-label="Tab, second press"><b>tab</b></button></div>
+    <div class="plate prompt" data-keep>
       <img id="doug2" src="../_shared/doug/ahead.svg" alt="" width="120" height="120">
       <div id="ask" role="textbox" aria-multiline="true" aria-label="Prompt" contenteditable="plaintext-only" spellcheck="false" tabindex="0"></div>
       <button class="btn" id="another" type="button">Another</button>
     </div>
   </section>
 
-  <section id="work" class="on-light" aria-label="Work">
-    <h2 class="big tl" data-keep="type" data-line><span>Work</span></h2>
+  <section id="work" class="light">
+    <div class="say" data-keep><h2 data-line>Work</h2>
+    <p>Intern at Cape.io, co-founder of Stacklink, hackathons, and a degree at TU Eindhoven.</p></div>
     <div id="folders"></div>
   </section>
 
-  <section id="contact" class="on-dark" aria-label="Contact">
-    <ul class="tl links" data-keep>
-      <li><a class="huge" href="https://www.linkedin.com/in/lucas-duys/" target="_blank" rel="noopener"><span>LinkedIn</span></a></li>
-      <li><a class="huge" href="https://github.com/LucasDuys" target="_blank" rel="noopener"><span>GitHub</span></a></li>
-    </ul>
-    <a class="book" data-keep href="https://cal.com/lucas-duys/30min" target="_blank" rel="noopener"><span>Book 30 minutes</span></a>
-    <a class="mail" data-keep="type" data-line href="mailto:lucas.duys@gmail.com"><span>lucas.duys@gmail.com</span></a>
+  <section id="contact">
+    <div class="say" data-keep><h2 data-line>Contact</h2>
+    <ul>
+      <li><a href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></li>
+      <li><a href="https://www.linkedin.com/in/lucas-duys/" target="_blank" rel="noopener">LinkedIn</a></li>
+      <li><a href="https://github.com/LucasDuys" target="_blank" rel="noopener">GitHub</a></li>
+      <li><a class="book" href="https://cal.com/lucas-duys/30min" target="_blank" rel="noopener">Book 30 minutes</a></li>
+    </ul></div>
   </section>
 
 </div>
 </main>
 
 <dialog id="open" aria-labelledby="open-name"></dialog>
-<noscript><style>#stage{position:static!important}section{opacity:1!important}</style></noscript>
+<noscript><style>#stage{position:static!important;height:auto!important}section{position:relative!important;height:100vh}section *{opacity:1!important}.light{background:#fff}</style></noscript>
 </body>
 </html>

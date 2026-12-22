@@ -108,7 +108,7 @@ export class Band {
       for (let i = 1; i < N - 1; i++) { if (i === this.grab) continue; this.dx[i] += this.vx[i] * h; this.dy[i] += this.vy[i] * h; } }
     for (let i = 0; i < N; i++) e += Math.abs(this.dx[i]) + Math.abs(this.dy[i]); this.live = e; }
   apply() { const N = this.N, open = this.f.open.x, b = -FH / 2 - .03, top = FH / 2 + .03;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * (1 - t ** 9); const z = (t < .001 || t > .999 ? .1 : .2 + up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * 1.02 + open * .06; const z = (t < .001 || t > .999 ? .1 : .2 + up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
       const w = .062 / (1 + Math.abs(this.dx[i]) * .25), x = this.bx + this.dx[i], j = Math.min(N - 2, i), tx = this.dx[j + 1] - this.dx[j], ty = (top - b) / (N - 1) + this.dy[j + 1] - this.dy[j], l = Math.hypot(tx, ty); const nx = ty / l * w, ny = -tx / l * w; this.p.array.set([x - nx, y - ny, z, x + nx, y + ny, z], i * 6); }
     this.p.needsUpdate = true; }
 }

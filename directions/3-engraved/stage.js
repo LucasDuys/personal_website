@@ -47,7 +47,7 @@ export async function createStage(canvas) {
 
     if (T < 1.56 && plates.talk) { // 1. straight rules, him from behind, straight again, him talking
       const a = s.rise0 * (1 - io(seg(T, 0.46, 0.62))), b = io(seg(T, 0.62, 0.82)) * (1 - io(seg(T, 1.2, 1.36))), k = L.keep; engrave(T < 0.62 ? 'back' : 'talk', { A: C.ox, B: C.bone, rise: T < 0.62 ? a : b, flat0: 0.27 * s.drawn * (1 - seg(T, 1.44, 1.54)), glow: 0.8, keep: L.tall ? k : [mix(-600 * u, k[0], io(s.open)), k[1], k[2], k[3]] });
-    } else if (T > 7.62 && plates.portrait) engrave('portrait', { A: C.navy, B: C.bone, rise: io(seg(T, 7.72, 8.0)), flat0: 0.27 * io(seg(T, 7.62, 7.76)), glow: 0.8 });
+    } else if (T > 7.68 && plates.portrait) engrave('portrait', { A: C.navy, B: C.bone, rise: seg(s.face, 0.12, 1), flat0: 0.27 * io(seg(s.face, 0, 0.2)), glow: 0.8 * io(seg(s.face, 0, 0.3)) });
     else {
       let A = C.ox, B = C.ox, q = 0; for (const x of GROUNDS) if (T >= x[0]) { [, , A, B] = x; q = seg(T, x[0], x[1]); } run.ground({ ...wv, A, B, q, rows: 120, down: 0 });
       blend(true); if (T > 1.5 && T < 6.6 && !(T > 3.4 && T < 4.6)) { const c = q > 0.5 ? B : A, light = c[1] > 0.5, ink = [...(light ? C.navy : C.bone), light ? 0.2 : 0.17], open = T < 4 ? Math.min(io(seg(T, 1.5, 1.75)), 1 - io(seg(T, 3.2, 3.4))) : Math.min(io(seg(T, 4.62, 4.8)), 1 - io(seg(T, 6.4, 6.6))); // the rosette stands behind the object only

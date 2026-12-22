@@ -3,12 +3,14 @@ const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [..
 $$('section').forEach((s) => s.style.setProperty('--len', s.dataset.len));
 
 // When each scene's words are on, and where it is at rest (in screens)
-const SCENES = { now: [-1, 1.4, 0], backed: [1.4, 2.4, 1.85], second: [2.4, 3.35, 2.85], cape: [3.35, 4.65, 4.05], recall: [4.65, 5.7, 5.15], 'recall-page': [5.7, 6.7, 6.15], work: [6.7, 7.7, 7.15], contact: [7.7, 99, 8.4] };
+const SCENES = { now: [-1, 1.4, 0], backed: [1.4, 2.4, 1.85], second: [2.4, 3.35, 2.85], cape: [3.35, 4.65, 4.05], recall: [4.65, 5.7, 5.15], 'recall-page': [5.7, 6.7, 6.15], work: [6.7, 7.7, 7.15], contact: [7.7, 99, 8.3] };
 const NAV = [['now', -1, '#2A0203'], ['recall', 4.65, '#B9C4B6'], ['work', 6.7, '#01101F'], ['contact', 7.7, '#01101F']], LIGHT = [[4.65, 6.7]];
+// Changes. Inside one, the plate follows the scroll and, once the hand rests, finishes by itself; a change of chapter (last value 1) always runs through in one go.
+const TURNS = [[0.44, 0.62, 0.83, 0], [1.18, 1.4, 1.57, 0], [2.22, 2.4, 2.62, 0], [3.18, 3.35, 3.76, 0], [4.48, 4.65, 4.82, 1], [5.53, 5.7, 5.87, 1], [6.53, 6.7, 6.9, 1], [7.5, 7.7, 7.88, 1]];
 const on = {}, scene = Object.fromEntries(Object.keys(SCENES).map((k) => [k, $('#' + k + ' .scene')])), keys = [{ down: 0, goal: 0, v: 0, el: $('#option') }, { down: 0, goal: 0, v: 0, el: $('#tab') }], isOn = (k) => !!on[k];
 const canvas = $('#plate'), slip = $('.slip'), links = $$('a', slip), bar = $('i', slip), press = $('.press'), mark = $('.mark'), sheets = [$('#chat'), $('#ask')];
-let was = '', H = 1, W = 1, T = 0, last = 0, stage = null, tone = '', navAt = -1;
-const S = { T: 0, time: 0, dt: 0, rise0: 0, drawn: 0, open: 0, strike: 0, lamp: [0, 0, 700], from: [0, 0], to: [0, 0], force: 0, waving: false, steps: 1, tilt: [0, 0], keys };
+let was = '', lastRaw = -1, still0 = 0, H = 1, W = 1, T = 0, last = 0, stage = null, tone = '', navAt = -1;
+const S = { T: 0, time: 0, dt: 0, rise0: 0, drawn: 0, open: 0, strike: 0, face: 0, lamp: [0, 0, 700], from: [0, 0], to: [0, 0], force: 0, waving: false, steps: 1, tilt: [0, 0], keys };
 const ptr = { x: 0, y: 0, px: 0, py: 0, seen: 0, moved: 0 };
 
 const rec = recall({ keys, isOn, still }); stage = await createStage(canvas).catch((e) => { console.warn(e); return null; }); const fold = folders({ stage, still });
@@ -25,7 +27,8 @@ function words(t) {
 }
 
 function frame(now) {
-  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const goal = scrollY / H; T += (goal - T) * (1 - Math.exp(-dt * 18)); if (Math.abs(goal - T) < 0.0004) T = goal; S.T = T; S.time = now / 1000; S.dt = dt;
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016); last = now; const raw = scrollY / H; if (raw !== lastRaw) { lastRaw = raw; still0 = now; } let goal = raw; for (const [lo, at, hi, hard] of TURNS) if (raw > lo && raw < hi && (hard || now - still0 > 150)) goal = raw < at ? lo : hi;
+  const d = goal - T, inside = TURNS.some(([lo, , hi, hard]) => hard && T > lo - 0.001 && T < hi && (d > 0 || T > lo)), glide = goal !== raw || inside; T += glide ? Math.sign(d) * Math.min(Math.abs(d), dt * Math.max(0.52, Math.abs(d) * 3.4)) : d * (1 - Math.exp(-dt * 18)); if (Math.abs(goal - T) < 0.0004) T = goal; S.face = clamp(S.face + (T > 7.7 ? dt / 1.7 : -dt * 4)); S.T = T; S.time = now / 1000; S.dt = dt;
   // he comes up out of the lines once, by himself
   const age = (now - start) / 1000; S.drawn = clamp(age / 0.5); S.open = clamp((age - 0.55) / 0.7); S.rise0 = clamp((age - 0.5) / 2.1);
   // light follows the pointer; left alone it wanders
@@ -35,8 +38,8 @@ function frame(now) {
   if (age > 0.9 && !hello) { hello = true; const L = stage.layout().back; drip(L[0] + L[2] * 0.42, L[1] + L[3] * 0.5, 1.3); }
   // the two are struck when the sheet lies still
   const hit = T > 1.52 && T < 2.5; S.strike = clamp(S.strike + (hit ? dt / 0.42 : -dt * 5)); if (S.strike >= 0.62 && !struck) { struck = true; const L = stage.layout(); drip(L.area[0] + (L.pick[0] + 2) / L.grid[0] * L.area[2], L.area[1] + (L.pick[1] + 0.5) / L.grid[1] * L.area[3], 2.2); } if (!hit) struck = false;
-  const FA = [4.52, 4.82, 5.55, 5.78], FB = [5.6, 5.85, 6.55, 6.8]; [FA, FB].forEach((f, i) => { const y = feed(T, ...f), kk = keys[i]; move(sheets[i], y); move(kk.el, y); kk.v += ((kk.goal - kk.down) * 900 - kk.v * 38) * dt; kk.down = clamp(kk.down + kk.v * dt, -0.15, 1.05); kk.box = [kk.base[0], kk.base[1] + y, kk.base[2], kk.base[3]]; });
-  if (T > 5) fold.ready(); { fold.els.forEach((el, i) => { const y = feed(T - i * 0.02, 6.58, 6.84, 7.5, 7.74), t = ptr.seen && on.work ? S.tilt : [0, 0], v = T < 6.5 ? `translate3d(0,${H}px,0)` : `translate3d(0,${y.toFixed(1)}px,0) rotateY(${(t[0] * 5).toFixed(2)}deg) rotateX(${(t[1] * -4).toFixed(2)}deg)`; if (el._y !== v) { el._y = v; el.style.transform = v; } }); }
+  const FA = [4.52, 4.82, 5.55, 5.78], FB = [5.6, 5.85, 6.55, 6.8]; [FA, FB].forEach((f, i) => { const y = feed(T, ...f), kk = keys[i]; const ky = y < 0 ? y / -1.3 * 0.62 : y; move(sheets[i], y); move(kk.el, ky); kk.v += ((kk.goal - kk.down) * 900 - kk.v * 38) * dt; kk.down = clamp(kk.down + kk.v * dt, -0.15, 1.05); kk.box = [kk.base[0], kk.base[1] + ky, kk.base[2], kk.base[3]]; });
+  if (T > 5) fold.ready(); { fold.els.forEach((el, i) => { const y = Math.abs(feed(T - i * 0.016, 6.58, 6.84, 7.5, 7.7)), t = ptr.seen && on.work ? S.tilt : [0, 0], v = T < 6.5 ? `translate3d(0,${H}px,0)` : `translate3d(0,${y.toFixed(1)}px,0) rotateY(${(t[0] * 5).toFixed(2)}deg) rotateX(${(t[1] * -4).toFixed(2)}deg)`; if (el._y !== v) { el._y = v; el.style.transform = v; } }); }
   if (on.now) { const r = markBox; mark.style.setProperty('--mx', (S.lamp[0] - r[0]).toFixed(0) + 'px'); mark.style.setProperty('--my', (S.lamp[1] - r[1]).toFixed(0) + 'px'); }
   words(T); stage.render(S); requestAnimationFrame(frame);
 }
@@ -57,7 +60,7 @@ $('.folders').addEventListener('touchstart', () => {}, { passive: true });
 if (still || !stage) {
   html.classList.add('still'); for (const k in scene) scene[k].classList.add('on'); body.dataset.tone = 'dark'; const G = { now: '#2A0203', backed: '#2A0203', second: '#2A0203', cape: '#2A0203', recall: '#B9C4B6', 'recall-page': '#B9C4B6', work: '#01101F', contact: '#01101F' };
   for (const k in scene) { scene[k].style.setProperty('--g', G[k]); scene[k].style.setProperty('--on', G[k] === '#B9C4B6' ? '#01101F' : '#ECE8DF'); scene[k].style.setProperty('--fg', G[k] === '#B9C4B6' ? '#01101F' : '#ECE8DF'); }
-  if (stage) { await stage.later; const shoot = () => { measure(); Object.assign(S, { rise0: 1, drawn: 1, open: 1, strike: 1, waving: false, lamp: [W * 0.3, H * 0.15, H * 0.5], time: 20 }); for (const k in scene) { const r = scene[k].getBoundingClientRect(); for (const q of keys) { const b = q.el.getBoundingClientRect(); q.box = [b.left, b.top - r.top, b.width, b.height]; } S.T = SCENES[k][2]; if (k.startsWith('recall')) keys[k === 'recall' ? 1 : 0].box = null; stage.render(S); let c = $('canvas.shot', scene[k]); if (!c) { c = document.createElement('canvas'); c.className = 'shot'; c.setAttribute('aria-hidden', 'true'); scene[k].prepend(c); } c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); } }; canvas.style.cssText = 'display:block;visibility:hidden'; shoot(); let q; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(shoot, 200); }); }
+  if (stage) { await stage.later; const shoot = () => { measure(); Object.assign(S, { rise0: 1, drawn: 1, open: 1, strike: 1, face: 1, waving: false, lamp: [W * 0.3, H * 0.15, H * 0.5], time: 20 }); for (const k in scene) { const r = scene[k].getBoundingClientRect(); for (const q of keys) { const b = q.el.getBoundingClientRect(); q.box = [b.left, b.top - r.top, b.width, b.height]; } S.T = SCENES[k][2]; if (k.startsWith('recall')) keys[k === 'recall' ? 1 : 0].box = null; stage.render(S); let c = $('canvas.shot', scene[k]); if (!c) { c = document.createElement('canvas'); c.className = 'shot'; c.setAttribute('aria-hidden', 'true'); scene[k].prepend(c); } c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); } }; canvas.style.cssText = 'display:block;visibility:hidden'; shoot(); let q; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(shoot, 200); }); }
   fold.ready(); const spy = () => { const y = scrollY + innerHeight * 0.4; let n = 0; NAV.forEach(([id], i) => { if (scene[id].getBoundingClientRect().top + scrollY <= y) n = i; }); links.forEach((a, i) => i === n ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current')); const a = links[n], p = parseFloat(getComputedStyle(a).paddingLeft); bar.style.transform = `translateX(${a.offsetLeft + p}px) scaleX(${(a.offsetWidth - p * 2) / 100})`; }; addEventListener('scroll', spy, { passive: true }); spy();
 } else {
   await document.fonts.ready; const lay = () => { measure(); const r = mark.getBoundingClientRect(); markBox = [r.left, r.top]; }; lay(); let q; addEventListener('resize', () => { clearTimeout(q); q = setTimeout(lay, 60); });

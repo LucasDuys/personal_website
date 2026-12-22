@@ -115,24 +115,25 @@ html:has(dialog[open]) #nav{visibility:hidden}
   #nav{left:var(--m);right:var(--m);justify-content:space-between;font-size:17px}#nav a{padding:.8em 1em}
   h2{font-size:calc(var(--u)*17)}
   .say p,#now p{font-size:max(17px,calc(var(--u)*5));line-height:1.18;max-width:none}.say p,.say ul{margin-top:18px}
-  .name{font-size:calc(var(--u)*37);top:var(--top)}.name.last{bottom:calc(var(--m) + var(--u)*8)}
+  .name{font-size:calc(var(--u)*34.5);top:var(--top)}.name.last{bottom:calc(var(--m) + var(--u)*8)}
   #now p{top:calc(var(--top) + var(--u)*33);font-size:calc(var(--u)*5.8)}
-  .plate{left:var(--m);top:calc(var(--top) + var(--u)*46)}
+  .plate{left:var(--m);top:var(--below)}
   .plate.chat{bottom:calc(var(--m) + var(--u)*36)}
   .chat header{font-size:24px;padding:10px 14px 0}.plate img{width:40px}
   #msgs{padding:10px 14px;gap:6px}#msgs li{max-width:90%}
   #draft{padding:10px 12px}.btn{padding:0 18px}
   #opt{width:calc(var(--u)*33);height:calc(var(--u)*33);left:auto;right:var(--m)}.key b{font-size:15px}
-  .prompt{top:calc(var(--top) + var(--u)*40);bottom:calc(var(--m) + var(--u)*46);padding:14px}
+  .prompt{bottom:calc(var(--m) + var(--u)*46);padding:14px}
   #ask{font-size:calc(var(--u)*7);margin:10px 0}.prompt .btn{height:46px}
   .keys{gap:12px}.keys .key{width:calc(var(--u)*42);height:calc(var(--u)*42)}
-  #folders{display:block;padding:0;height:auto;top:calc(var(--top) + var(--u)*46)}
+  #folders{display:block;padding:0;height:auto;top:var(--below)}
   .folder{position:absolute;left:0;right:0;width:100%;height:auto;top:calc(var(--i)*23%);bottom:-10px;margin:0}
   .f-back{top:0;bottom:0;clip-path:polygon(var(--t0) 0,var(--t1) 0,calc(var(--t1) + 5%) 22px,100% 22px,100% 100%,0 100%,0 22px,calc(var(--t0) - 5%) 22px)}
   .f-front{top:46px;bottom:0;padding:14px 16px}.f-front strong{font-size:calc(var(--u)*8.6)}.f-front em{margin-top:6px;font-size:16px}
   .cards{left:50%;right:16px;top:10px;height:calc(var(--u)*25)}
   .card.type{font-size:calc(var(--u)*8)}
   .folder.fan .card{transform:translate(calc((var(--j) - (var(--n) - 1)/2)*16px),-46px) rotate(calc((var(--j) - (var(--n) - 1)/2)*6deg - 3deg)) scale(.95)}
+  .folder.fan .f-front{transform:none}
   #open .say{max-width:var(--tw)}#open h2.long{font-size:calc(var(--u)*13.6)}#open .say p+p{margin-top:12px}#open .links{margin-top:18px;gap:8px}#open .close{padding:.8em 1em;font-size:17px}
   #contact ul{gap:14px}#contact li a{font-size:calc(var(--u)*7.6);padding:4px 0}#contact li a.book{font-size:calc(var(--u)*5.4);margin-top:4px;padding:.85em 1em}
 }

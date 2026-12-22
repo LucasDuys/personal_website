@@ -96,12 +96,13 @@ function keyTone(boxes, glyph) { // drawn once: red is the key at rest, green is
 
 let guides = {};
 function layout() {
-  VW = root.clientWidth; VH = stage.clientHeight || innerHeight; const full = Math.max(innerHeight, VH);
+  VW = root.clientWidth; VH = (STILL ? secs.now : stage).clientHeight || innerHeight; const backTo = scrollY; const full = Math.max(innerHeight, VH);
   main.style.height = STILL ? '' : `calc(${LEN} * ${VH}px + 100svh)`;
   const want = Math.min(devicePixelRatio || 1, 2); dpr = Math.min(want, Math.sqrt(6.4e6 / (VW * full))); dpr = dpr > .97 && dpr < 1.03 ? 1 : dpr;
   F.resize(VW, full, dpr, Math.max(4.4, VW / 320)); homeOrder = byHil(F.N, (i) => [F.home[i * 2], F.home[i * 2 + 1]]);
   root.classList.add('measure'); const W = F.W, H = F.VH = VH * dpr, phone = VW <= 800, pad = Math.max(8, VW * .0055), M = parseFloat(getComputedStyle($('#now .name')).left) * dpr;
   guides = {};
+  if (phone) for (const id of ['recall', 'recall-find', 'work']) { const s = secs[id], b = $('.say', s).getBoundingClientRect(); s.style.setProperty('--below', b.bottom - s.getBoundingClientRect().top + 22 + 'px'); }
   for (const id of ORDER) {
     const s = SC[id], sec = secs[s.sec]; if (STILL) scrollTo(0, scrollY + sec.getBoundingClientRect().top);
     const lines = $$('[data-line]', sec).flatMap((e) => { const b = e.getBoundingClientRect(); return [b.top * dpr, b.bottom * dpr]; }), say = $('.say', sec)?.getBoundingClientRect(), below = say ? (say.bottom + VW * .022) * dpr : 0;
@@ -128,7 +129,7 @@ function layout() {
   }
   F.setScene('open', SC.open, atHome(() => true)); guides.open = guides.work;
   root.classList.remove('measure'); dirty = true; nav(true);
-  if (STILL) stills();
+  if (STILL) { scrollTo(0, backTo); stills(); }
 }
 
 // ---------- guide lines: dotted, a square on every crossing, they slide to the next type

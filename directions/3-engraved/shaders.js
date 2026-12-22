@@ -162,5 +162,5 @@ float rb(vec2 q, vec2 b, float r){ q = abs(q) - b + r; return length(max(q, 0.))
 float top(vec2 p){ vec2 q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), k = -rb(q + vec2(0., 10.*u), box.zw*.5 - vec2(44., 40.)*u, 34.*u); float dish = dot(q/box.zw, q/box.zw)*.32; return (.55*ss(0., 16.*u, d) + (1.-dish)*ss(-3.*u, 26.*u, k)*(1.-.62*down)); }
 void main(){ vec2 p = px(), q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), h = top(p), e = 1.5*u; vec2 uv = (q + vec2(0., 20.*u))/box.zw + .5; float G = cubic(glyph, clamp(uv, 0., 1.)).r;
   vec3 n = normalize(vec3(-(top(p+vec2(e,0)) - top(p-vec2(e,0)))/(2.*e)*30.*u, -(top(p+vec2(0,e)) - top(p-vec2(0,e)))/(2.*e)*30.*u, 1.)), l = normalize(vec3(lamp.xy - p, lamp.z)); float dif = sat(dot(n, l)), v = clamp(pow(dif, 1.6)*.92, .06, .94);
-  float ph = (p.y - box.y)/box.w*rows + h*4.2 + press(p)*1.2, L = rule(ph, v*.8*(1.-G), grad(ph)), m = sat(d*D + .5); L = max(L, ss(.35, .65, G)); G = 0.;
+  float ph = (p.y - box.y)/box.w*rows + h*4.2 + press(p)*1.2, L = rule(ph, min(v*.8, .42)*(1.-G), grad(ph)), m = sat(d*D + .5); L = max(L, ss(.35, .65, G)); G = 0.;
   float sd = max(0., rb(q - vec2(0., 24.*u), box.zw*.5 - 8.*u, 50.*u)), s = .36*exp(-pow(sd/(26.*u), 2.)); vec3 c = mix(A, B, L); lay(vec4(c*m, m + (1.-m)*s)); }`;

@@ -84,7 +84,7 @@ void main(){
   vec4 R = uUseB > .5 ? uPicB.rect : uPicA.rect; vec2 at = lvl == 3 ? vP : c + uGrid, uv = (at - R.xy) / R.zw;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
   bool lit = (uUseB > .5 ? uPicB.k.x : uPicA.k.x) > 1.5;
-  if (lvl == 3) { vec4 s = texture(uPhoto, uv); if (lit) s.rgb += (1. - s.rgb) * tone(at, 9.) * uRelit * smoothstep(.45, .5, uv.y); o = vec4(s.rgb, 1.); return; }
+  if (lvl == 3) { vec4 s = textureLod(uPhoto, uv, 0.); if (lit) s.rgb += (1. - s.rgb) * tone(at, 9.) * uRelit * smoothstep(.45, .5, uv.y); o = vec4(s.rgb, 1.); return; }
   float d = length(rel - c), t = tone(at, float(lvl));
   if (lvl == 1) { if (lit && (uUseB > .5 ? textureLod(uToneB, uv, 0.).b : textureLod(uToneA, uv, 0.).b) < .1) t = dot(textureLod(uPhoto, uv, 2.).rgb, vec3(.21, .72, .07)) * .8; float r = max(p * .085, rad(t, p)); float a = clamp(r - d + .5, 0., 1.) * min(1., r * r * 3.2); o = vec4(uInkA[0], 1.) * a; return; }
   vec4 s = textureLod(uPhoto, uv, 1.); if (lit) s.rgb += (1. - s.rgb) * t * uRelit * smoothstep(.45, .5, uv.y); o = vec4(s.rgb, 1.);
@@ -126,7 +126,7 @@ export function createField(canvas) {
       const dx = (x + .5) / FW * W - ptr.x, dy = (y + .5) / FH * H - ptr.y, g = on * Math.exp(-(dx * dx + dy * dy) / (2 * s * s)), a = i * 2, b = i * 4;
       const tw = g * (2.6 + Math.min(4, sp / 500)) * 38;
       vel[a] = (vel[a] + (-dy / s * tw * pitch * .22 + vx * g * 5.2 - force[b] * 95) * dt) * damp; vel[a + 1] = (vel[a + 1] + (dx / s * tw * pitch * .22 + vy * g * 5.2 - force[b + 1] * 95) * dt) * damp;
-      force[b] += vel[a] * dt; force[b + 1] += vel[a + 1] * dt; force[b + 2] += (g * 1.35 - force[b + 2]) * (1 - Math.exp(-(g > force[b + 2] ? 14 : 3.2) * dt));
+      force[b] += vel[a] * dt; force[b + 1] += vel[a + 1] * dt; force[b + 2] += (g * 1.05 - force[b + 2]) * (1 - Math.exp(-(g > force[b + 2] ? 14 : 3.2) * dt));
       energy = Math.max(energy, Math.abs(vel[a]), Math.abs(vel[a + 1]), force[b + 2]);
     }
     gl.bindTexture(gl.TEXTURE_2D, forceTex); gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, FW, FH, gl.RGBA, gl.FLOAT, force);

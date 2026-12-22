@@ -39,11 +39,11 @@ void main(){
   float len = length(p1-p0)+length(p2-p1); len = mix(len, length(p2-p0), .4);
   float W = max(b.z*xf.z, minW), L = len*xf.z;
   float tp = smoothstep(46.*dpr, 9.*dpr, W); float prof = mix(1., sqrt(max(0.,1.-pow(abs(2.*s-1.),2.4))), tp);
-  vec2 px = p*xf.z + xf.xy + (q.y*W*.5*prof)*vec2(-tan_.y, tan_.x) + tan_*(s*2.-1.)*W*.22;
+  vec2 px = p*xf.z + xf.xy + (q.y*W*.5*prof)*vec2(-tan_.y, tan_.x) + tan_*(s*2.-1.)*W*.34;
   if (d.z > 1.5 && d.z < 2.5) { float h = exp(-pow((px.x-wave.x)/wave.z,2.)) ; px.y -= h*wave.y*(.5+.5*fract(b.w*7.3))*W; }
   pic = (px-xf.xy)/xf.z;
   gl_Position = vec4(px/res*2.-1., 0., 1.); gl_Position.y = -gl_Position.y;
-  uv = vec2(s, q.y); col = c; par = vec4(b.w, L+W*.44, W, g); kc = d.zw;
+  uv = vec2(s, q.y); col = c; par = vec4(b.w, L+W*.68, W, g); kc = d.zw;
 }`;
 const FS = `#version 300 es
 precision highp float;
@@ -86,21 +86,21 @@ void main(){ vec2 p = vec2((gl_VertexID<<1)&2, gl_VertexID&2); gl_Position = vec
 const LIGHT = `#version 300 es
 precision highp float; uniform sampler2D A; uniform sampler2D H; uniform sampler2D N; uniform vec2 L; uniform float dpr; uniform vec2 res; out vec4 o;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy), m = ivec2(res)-1;
-  vec3 c = texelFetch(A,p,0).rgb; float tooth = texture(N, gl_FragCoord.xy/dpr/390.).r;
+  vec4 ca = texelFetch(A,p,0); vec3 c = ca.rgb/max(ca.a,.01); float tooth = texture(N, gl_FragCoord.xy/dpr/390.).r;
   #define h(x,y) texelFetch(H, clamp(p+ivec2(x,y),ivec2(0),m),0).r
   vec2 g = vec2(h(1,0)-h(-1,0), h(0,1)-h(0,-1)) + .5*vec2(h(2,1)-h(-2,-1), h(-1,2)-h(1,-2));
   vec2 tg = vec2(dFdx(tooth), dFdy(tooth));
   float d = dot(-g, L)*1.15 + dot(-tg, L)*.28;
   d = clamp(d, -.42, .5);
   c = d > 0. ? c + (vec3(1.,.97,.9)-c*.55)*d*.62 : c*(1.+d*.85);
-  o = vec4(c,1.); }`;
+  o = vec4(c*ca.a, ca.a); }`;
 const COPY = `#version 300 es
 precision highp float; uniform sampler2D A; uniform sampler2D H; layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o0 = texelFetch(A,p,0); o1 = texelFetch(H,p,0); }`;
 
 export class Paint {
-  constructor(canvas, dpr) {
-    const gl = this.gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
+  constructor(canvas, dpr, alpha = false) {
+    const gl = this.gl = canvas.getContext('webgl2', { alpha, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('no webgl2');
     this.canvas = canvas; this.dpr = dpr; this.rim = [0, 1e6, 1, 0];
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
@@ -135,7 +135,7 @@ export class Paint {
   update(b, from, n) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.bufferSubData(gl.ARRAY_BUFFER, from * F * 4, b.data, from * F, n * F); }
   free(b) { this.gl.deleteBuffer(b.buf); this.gl.deleteVertexArray(b.vao); }
   target(i) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, this.bufs[i].f); gl.viewport(0, 0, this.w, this.h); }
-  clear(i, c) { const gl = this.gl; this.target(i); gl.clearBufferfv(gl.COLOR, 0, [...c, 1]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); }
+  clear(i, c, a = 1) { const gl = this.gl; this.target(i); gl.clearBufferfv(gl.COLOR, 0, [...c, a]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); }
   copy(from, to) { const gl = this.gl; this.target(to); gl.disable(gl.BLEND); gl.useProgram(this.copyP.p); this.bind(0, this.bufs[from].c, this.copyP.u.A); this.bind(1, this.bufs[from].h, this.copyP.u.H); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   bind(u, t, loc) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, u); }
   /** draw strokes [from, to) of a batch at time t into buffer i */
@@ -170,7 +170,7 @@ export async function load(name, at = 0, span = 1, grow = 0.05) {
   const [buf, img] = await Promise.all([fetch(new URL(`data/${name}.bin`, import.meta.url)).then((r) => r.arrayBuffer()), fetch(new URL(`data/${name}-sdf.webp`, import.meta.url)).then((r) => r.ok ? r.blob() : null).then((b) => b && createImageBitmap(b, { colorSpaceConversion: 'none' }))]);
   const v = new DataView(buf), n = v.getUint32(0, true), w = v.getUint16(4, true), h = v.getUint16(6, true), out = new Float32Array(n * F), r = rng(5), layers = new Uint8Array(n);
   for (let i = 0; i < n; i++) {
-    const o = 8 + i * 20, k = i * F; for (let j = 0; j < 6; j++) out[k + j] = v.getUint16(o + j * 2, true) / 65535 * 1.75 - 0.25;
+    const o = 8 + i * 20, k = i * F; for (let j = 0; j < 6; j++) out[k + j] = v.getUint16(o + j * 2, true) / 65535 * 2.5 - 0.25;
     out[k + 6] = v.getUint16(o + 12, true) / 65535; out[k + 7] = r(); for (let j = 0; j < 3; j++) out[k + 8 + j] = v.getUint8(o + 14 + j) / 255; out[k + 11] = v.getUint8(o + 17) / 255;
     out[k + 15] = v.getUint8(o + 18); layers[i] = v.getUint8(o + 19);
   }

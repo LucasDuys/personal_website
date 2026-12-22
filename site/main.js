@@ -27,7 +27,7 @@ let s = scrollY, prev = performance.now(), key = '';
 function tick(now) {
   const dt = Math.min(50, now - prev); prev = now; const k = calm ? 1 : 1 - Math.exp(-dt / 95); s += (scrollY - s) * k; if (Math.abs(scrollY - s) < .1) s = scrollY; const H = innerHeight, off = scrollY - s; // off: how far the smoothed page still has to go
   const g = calm ? 0 : io(clamp(s / (H * .75))), c = calm ? 0 : clamp((s - H * 1.1) / (H * 1)), id = g.toFixed(4) + c.toFixed(4) + s.toFixed(1) + H;
-  if (id !== key) { key = id; root.style.setProperty('--g', g); root.style.setProperty('--c', c); hero.classList.toggle('next', s > H * .62);
+  if (id !== key) { key = id; root.style.setProperty('--g', g); root.style.setProperty('--c', c); dispatchEvent(new CustomEvent('glide', { detail: off })); hero.classList.toggle('next', s > H * .62);
     head.classList.toggle('ink', page.getBoundingClientRect().top < 50);
     const at = [...marks].filter((m) => m.getBoundingClientRect().top < H * .5).pop(); links.forEach((l) => l.classList.toggle('on', !!at && l.hash === '#' + at.id)); const r = say.getBoundingClientRect(), f = clamp((H * .86 - (r.top + off)) / (H * .62 + r.height * .35)); words.forEach((w, n) => w.classList.toggle('on', calm || f * (words.length + 1) > n + .5));
     for (const { f: fig, pic } of figs) { const q = fig.getBoundingClientRect(), t = clamp((H * 1.05 - (q.top + off)) / (H * .85)), a = clamp((H - (q.top + off)) / (H + q.height)); if (calm) continue; pic.style.setProperty('--s', .72 + .28 * (1 - Math.pow(1 - t, 3))); pic.style.setProperty('--py', (-10.7 + a * 10.7) + '%'); } }

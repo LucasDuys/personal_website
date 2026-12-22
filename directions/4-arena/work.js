@@ -37,11 +37,12 @@ export async function work() {
       o.cards.forEach((c) => { const m = (n - 1) / 2, a = n > 1 ? (c.i - m) / Math.max(m, 1) : 0.0, isTop = c.i === pick ? 1 : 0; const spread = n > 1 ? Math.min(0.62, 0.34 * n) : 0; // resting: tucked in with their tops showing. hot: fanned like a hand of cards
         const rx = a * 0.10 + (c.i % 2 ? 0.03 : -0.03), ry = 3.05 - c.h / 2 + 0.36 + (c.i % 3) * 0.10; const hx = a * spread * 1.25, hy = 3.72 - c.h / 2 + 0.74 - Math.abs(a) * 0.30 + isTop * 0.34, hr = -a * 0.20 + (n === 1 ? 0.045 : 0);
         const kk = 1 - Math.exp(-dt * (11 - Math.abs(c.i - pick) * 0.8)); c.x += (mix(rx, hx, goal) - c.x) * kk; c.y += (mix(ry, hy, goal) - c.y) * kk; c.r += (mix(rx * 0.10, hr, goal) - c.r) * kk; c.top += (isTop * goal - c.top) * kk; c.z += ((isTop && goal ? n : c.i) - c.z) * kk; c.m.position.set(c.x, c.y, 0.075 + 0.19 * (c.z + 0.5) / (n + 1) + 0.02); c.m.rotation.set(-0.03 - 0.05 * o.hot, 0, c.r); c.m.material.uniforms.uTop.value = c.top; });
-      const live = up > 0.6; o.el.style.visibility = live ? 'visible' : 'hidden'; if (live) { o.g.updateMatrixWorld(); const a = toScreen(v.set(-FW / 2, FH - 0.62, 0.38).applyMatrix4(o.g.matrixWorld)), b = toScreen(v.set(FW / 2, 0, 0.38).applyMatrix4(o.g.matrixWorld)), c = toScreen(v.set(0, FH + 2.1, 0.38).applyMatrix4(o.g.matrixWorld)); const e = o.el.style; e.opacity = ss(0.6, 0.95, up); e.left = a[0] + 'px'; e.top = c[1] + 'px'; e.width = b[0] - a[0] + 'px'; e.height = b[1] - c[1] + 'px'; e.paddingTop = a[1] - c[1] + 'px'; } });
+      o.up = up; });
   }
+  function pin() { list.forEach((o) => { const live = o.up > 0.5, e = o.el.style; e.visibility = live ? 'visible' : 'hidden'; if (!live) return; o.g.updateMatrixWorld(true); const a = toScreen(v.set(-FW / 2, FH - 0.62, 0.38).applyMatrix4(o.g.matrixWorld)), b = toScreen(v.set(FW / 2, 0, 0.38).applyMatrix4(o.g.matrixWorld)), c = toScreen(v.set(0, FH + 1.6, 0.38).applyMatrix4(o.g.matrixWorld)), key = [a[0], a[1], b[0], b[1], c[1]].map(Math.round).join(); if (key === o.key) return; o.key = key; e.left = a[0] + 'px'; e.top = c[1] + 'px'; e.width = b[0] - a[0] + 'px'; e.height = b[1] - c[1] + 'px'; e.paddingTop = a[1] - c[1] + 'px'; }); }
   // where a card is on the screen now, for the picture to start from
   const quad = (o, i) => { const c = o.cards[i]; if (!c) return null; o.g.updateMatrixWorld(true); return [[-CW / 2, c.h / 2], [CW / 2, c.h / 2], [-CW / 2, -c.h / 2], [CW / 2, -c.h / 2]].map(([x, y]) => { return toScreen(v.set(x, y, 0).applyMatrix4(c.m.matrixWorld)); }); };
-  return { list, place, tick, quad, root };
+  return { list, place, tick, pin, quad, root };
 }
 
 export function opener(quadOf, still) { // a folder opens in place: its pictures come out and lie down under the row

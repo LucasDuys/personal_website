@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lucas Duys</title>
 <meta name="description" content="Lucas Duys. Building in stealth right now.">
-<meta name="theme-color" content="#CE3E43">
+<meta name="theme-color" content="#FDFBF6">
 <link rel="icon" href="img/brush.webp">
 <link rel="preload" href="fonts/libre-caslon-condensed.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="data/behind.bin" as="fetch" crossorigin>
@@ -14,57 +14,51 @@
 <script type="module" src="../_shared/switch.js"></script>
 </head>
 <body>
-<canvas id="paint" aria-hidden="true"></canvas>
-<nav aria-label="Sections"><a href="#now" aria-current="true">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a><i aria-hidden="true"></i></nav>
+<header class="bar"><a class="me" href="#now">Lucas Duys</a><nav aria-label="Sections"><a href="#now">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a><i aria-hidden="true"></i></nav></header>
 <main>
-<section id="now" data-ground="#CE3E43" data-nav="now" style="--len:.85">
-  <div class="poster"><div class="copy"><h1 data-t><span>Lucas</span> <span>Duys</span></h1></div></div>
+<div class="red" id="now">
+  <canvas class="ground" id="c-red" aria-hidden="true"></canvas>
+  <section class="hero">
+    <canvas id="c-hero" aria-hidden="true"></canvas>
+    <h1>Lucas Duys</h1>
+    <p class="lead">Building <canvas id="c-patch" aria-hidden="true"></canvas> in stealth right now.</p>
+  </section>
+  <section class="proof" aria-label="Results">
+    <div class="ten"><h2>2 of 10,000</h2><p>2 of 10,000 applicants got backed by Antler this cohort: my co-founder and me.</p><canvas id="c-crowd" aria-hidden="true"></canvas></div>
+    <div class="two">
+      <article class="race"><canvas id="c-race" aria-hidden="true"></canvas><div><h2>2nd of 70</h2><p>Second place and 3,000 euros at the TU/e Contest, with Stacklink.</p></div></article>
+      <article class="fan"><div><h2>500x</h2><p>At Cape.io a run went from 20 inputs to 10,000, in about 8 seconds instead of 55, at 98 percent accuracy. Tokens per run fell from 190k to 1.2k.</p></div><canvas id="c-fan" aria-hidden="true"></canvas></article>
+    </div>
+  </section>
+</div>
+<section class="about" aria-label="About">
+  <canvas id="c-talk" aria-hidden="true"></canvas>
+  <div><p>I study computer science at TU Eindhoven.</p><p>In 2026 I was an AI engineering intern at Cape.io and co-founded Stacklink.</p><p>Now I am building in stealth, backed by Antler.</p></div>
 </section>
-<section id="stealth" data-ground="#CE3E43" data-nav="now" style="--len:.95">
-  <div class="poster"><div class="copy"><h2 data-t>Building in stealth right now.</h2></div><div class="easel" id="easel"></div></div>
-</section>
-<section id="antler" data-ground="#CE3E43" data-nav="now" style="--len:.9">
-  <div class="poster"><div class="copy"><h2 data-t>2 of 10,000</h2><p data-t>2 of 10,000 applicants got backed by Antler this cohort: my co-founder and me.</p></div></div>
-</section>
-<section id="contest" data-ground="#CE3E43" data-nav="now" style="--len:.9">
-  <div class="poster"><div class="copy"><h2 data-t>2nd of 70</h2><p data-t>Second place and 3,000 euros at the TU/e Contest, with Stacklink.</p></div></div>
-</section>
-<section id="cape" data-ground="#CE3E43" data-nav="now" style="--len:.9">
-  <div class="poster"><div class="copy"><h2 data-t>500x</h2><p data-t>At Cape.io a run went from 20 inputs to 10,000, in about 8 seconds instead of 55, at 98 percent accuracy. Tokens per run fell from 190k to 1.2k.</p></div></div>
-</section>
-<section id="talk" data-ground="#CE3E43" data-nav="now" style="--len:.9">
-  <div class="poster"><div class="copy"><h2 data-t>On stage</h2><p data-t>A talk on two mistakes to avoid: brute-forcing until it works, and taking in all the feedback.</p></div></div>
-</section>
-<section id="recall" data-ground="#1F5C3A" data-nav="recall" style="--len:.95">
-  <div class="poster"><div class="copy"><h2 data-t>Recall</h2><p data-t>My Mac app remembers the pages and chats you see. Tap right Option and it writes your reply, in your own voice.</p></div>
-    <div class="screen" data-t><div class="chat">
-      <header><b id="who"></b></header>
-      <ol id="msgs" aria-live="polite"></ol>
-      <form id="reply"><label class="sr" for="draft">Your reply</label><textarea id="draft" rows="2" spellcheck="false" placeholder="Reply"></textarea><button type="submit">Send</button></form>
-    </div></div>
-    <img class="doug" src="../_shared/doug/ahead.svg" alt="" data-t>
-    <button class="key" id="opt" type="button" data-t><img src="img/key.webp" alt="" width="560" height="480"><span><i>⌥</i><b>option</b></span></button>
+<section class="recall" id="recall">
+  <canvas class="ground" id="c-green" aria-hidden="true"></canvas>
+  <div class="tell"><h2>Recall</h2><p>My Mac app that remembers the pages and chats you see.</p>
+    <div class="trick"><button class="key" id="opt" type="button" aria-label="Right Option key: write a reply"><img src="img/key.webp" alt="" width="560" height="480"><span aria-hidden="true"><i>⌥</i><b>option</b></span></button><p>Tap right Option and it writes your reply, in your own voice.</p></div>
+    <div class="trick"><button class="key" id="tab" type="button" aria-label="Tab key, twice: find the page"><img src="img/key.webp" alt="" width="560" height="480"><span aria-hidden="true"><i>⇥</i><b>tab</b></span></button><p>Write “that page I saw yesterday”, press Tab twice, and the link is there.</p></div>
+  </div>
+  <div class="mac"><canvas id="c-mac" aria-hidden="true"></canvas>
+    <div class="screen">
+      <div class="chat"><header id="who"></header><ol id="msgs" aria-live="polite"></ol><form id="reply"><label class="sr" for="draft">Your reply</label><textarea id="draft" rows="3" spellcheck="false" placeholder="Reply"></textarea><button type="submit">Send</button></form></div>
+      <div class="ask"><label class="sr" for="prompt">Prompt</label><textarea id="prompt" rows="4" spellcheck="false"></textarea><div id="found" aria-live="polite"></div></div>
+    </div>
+    <img class="doug" src="../_shared/doug/ahead.svg" alt="">
   </div>
 </section>
-<section id="recall-find" data-ground="#1F5C3A" data-nav="recall" style="--len:.95">
-  <div class="poster"><div class="copy"><h2 data-t>Recall</h2><p data-t>Write “that page I saw yesterday” in any prompt, press Tab twice, and the link is there.</p></div>
-    <div class="screen" data-t><div class="ask">
-      <label class="sr" for="prompt">Prompt</label>
-      <div class="field"><textarea id="prompt" rows="3" spellcheck="false">Use the layout from that page I saw yesterday</textarea></div>
-      <ul id="found" aria-live="polite"></ul>
-    </div></div>
-    <img class="doug" src="../_shared/doug/ahead.svg" alt="" data-t>
-    <button class="key" id="tab" type="button" data-t><img src="img/key.webp" alt="" width="560" height="480"><span><i>⇥</i><b>tab</b></span></button>
-  </div>
-</section>
-<section id="work" data-ground="#1F4AA8" data-nav="work" style="--len:.95">
-  <div class="poster"><div class="copy"><h2 data-t>Work</h2><p data-t>AI engineering intern at Cape.io, co-founder of Stacklink, computer science at TU Eindhoven.</p></div><div class="folders" id="folders" data-t></div></div>
-</section>
-<section id="contact" data-ground="#1F4AA8" data-nav="contact" style="--len:1">
-  <div class="poster"><div class="copy"><h2 data-t>Contact</h2>
-    <ul class="links" data-t><li><a href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></li><li><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a></li><li><a href="https://github.com/LucasDuys">GitHub</a></li><li><a class="book" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a></li></ul></div></div>
+<section class="work" id="work">
+  <h2>Work</h2>
+  <div class="folders" id="folders"></div>
+  <div class="open" id="open"><div><canvas id="c-open" aria-hidden="true"></canvas><div class="file" id="file"></div></div></div>
 </section>
 </main>
-<dialog id="open" aria-labelledby="ft"></dialog>
+<footer id="contact">
+  <canvas class="ground" id="c-blue" aria-hidden="true"></canvas>
+  <div><h2 class="sr">Contact</h2><a class="mail" href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a>
+  <p><a class="book" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a><a href="https://github.com/LucasDuys">GitHub</a></p></div>
+</footer>
 </body>
 </html>

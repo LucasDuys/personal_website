@@ -12,78 +12,98 @@
 <script>if (matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]still/.test(location.search)) document.documentElement.classList.add('still')</script>
 </head>
 <body>
-<canvas id="hall" aria-hidden="true"></canvas>
-
 <header class="bar">
-  <nav aria-label="Page"><a href="#now">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a><i aria-hidden="true"></i></nav>
+  <a class="home" href="#now">Lucas Duys</a>
+  <nav aria-label="Page"><a href="#now">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a></nav>
 </header>
 
 <main>
-  <section id="now">
-    <div class="pin"><div class="say"><h1>Lucas Duys</h1><p>Building in stealth right now.</p></div></div>
-  </section>
-  <section id="two">
-    <div class="pin"><div class="say"><h2>2 of 10,000</h2><p>2 of 10,000 applicants got backed by Antler this cohort: my <span class="nb">co-founder</span> and me.</p></div></div>
-  </section>
-  <section id="seventy">
-    <div class="pin"><div class="say"><h2>2nd of 70</h2><p>Second place at the TU/e Contest with Stacklink, and 3,000 euros.</p></div></div>
-  </section>
-  <section id="x500">
-    <div class="pin"><div class="say"><h2>500x</h2><p>At Cape.io: 10,000 inputs per run instead of 20, in about 8 seconds instead of 55, at 98 percent accuracy. Tokens per run from 190k to 1.2k.</p></div></div>
-  </section>
-  <section id="talk">
-    <div class="pin"><div class="say"><h2>On stage</h2><p>Two mistakes to avoid: brute-forcing until it works, and taking in all the feedback.</p></div><span class="sr" role="img" aria-label="Lucas on stage with a microphone, in front of two screens"></span></div>
+  <section id="now" class="hero">
+    <canvas data-view="hero" aria-hidden="true"></canvas>
+    <div class="who">
+      <h1>Lucas Duys</h1>
+      <p>Building in stealth right now.</p>
+    </div>
   </section>
 
-  <section id="recall">
-    <div class="pin">
-      <div class="say"><h2>Recall</h2>
-        <div class="turn">
-          <p class="pa">A Mac app that remembers the pages and chats you see. Tap the right Option key and it writes your reply, in your own voice. You press send.</p>
-          <p class="pb">Type &ldquo;that page I saw yesterday&rdquo;, press Tab twice, and the link is there.</p>
-        </div>
-      </div>
-      <div class="scene" id="ra">
+  <section class="proof" aria-label="Proof">
+    <article class="big">
+      <canvas data-view="two" aria-hidden="true"></canvas>
+      <h2>2 of 10,000</h2>
+      <p>2 of 10,000 applicants got backed by Antler this cohort: my <span class="nb">co-founder</span> and me.</p>
+    </article>
+    <article>
+      <canvas data-view="seventy" aria-hidden="true"></canvas>
+      <h2>2nd of 70</h2>
+      <p>At the TU/e Contest with Stacklink. 3,000 euros.</p>
+    </article>
+    <article>
+      <canvas data-view="x500" aria-hidden="true"></canvas>
+      <h2>500x</h2>
+      <p>At Cape.io: 10,000 inputs per run instead of 20, in about 8 seconds instead of 55, at 98 percent accuracy. Tokens per run from 190k to 1.2k.</p>
+    </article>
+  </section>
+
+  <section class="about" aria-label="About">
+    <div class="text">
+      <p class="lead">I study computer science at TU Eindhoven.</p>
+      <p>In 2026 I was an AI engineering intern at Cape.io and <span class="nb">co-founded</span> Stacklink.</p>
+      <p>Now I am building in stealth, backed by Antler.</p>
+    </div>
+    <figure><img src="../_shared/photos/talk.webp" width="1108" height="708" alt="Lucas on stage with a microphone, in front of two screens"><canvas data-view="talk" aria-hidden="true"></canvas></figure>
+  </section>
+
+  <section id="recall" class="recall">
+    <canvas class="wave" aria-hidden="true"></canvas>
+    <div class="inner">
+      <div class="head"><h2>Recall</h2><p>A Mac app I built. It remembers the pages and chats you see.</p></div>
+      <div class="trick" id="ra">
+        <div class="tell"><p>Tap the right Option key and it writes your reply, in your own voice. You read it and press send.</p>
+          <button class="key opt" type="button" aria-label="Right Option key: write the reply"><b aria-hidden="true">&#8997;</b><span aria-hidden="true">option</span></button></div>
         <div class="chat">
           <img class="doug" src="../_shared/doug/ahead.svg" alt="" width="150" height="150">
           <div class="who"></div>
           <ol class="log" aria-live="polite"></ol>
           <form class="write"><textarea rows="1" aria-label="Your reply" autocomplete="off" spellcheck="false"></textarea><button type="submit" disabled>Send</button></form>
         </div>
-        <button class="key opt" type="button" aria-label="Right Option key: write the reply"><b aria-hidden="true">&#8997;</b><span aria-hidden="true">option</span></button>
       </div>
-      <div class="scene" id="rb">
-        <ul class="seen" aria-hidden="true"></ul>
-        <form class="ask"><div class="mirror" aria-hidden="true"></div><input type="text" aria-label="Prompt" autocomplete="off" spellcheck="false"><output class="sr" aria-live="polite"></output></form>
-        <div class="keys"><button class="key tab" type="button" aria-label="Tab key"><b aria-hidden="true">&#8677;</b><span aria-hidden="true">tab</span></button><button class="key tab" type="button" aria-label="Tab key, second press"><b aria-hidden="true">&#8677;</b><span aria-hidden="true">tab</span></button></div>
+      <div class="trick" id="rb">
+        <div class="tell"><p>Type &ldquo;that page I saw yesterday&rdquo;, press Tab twice, and the link is there.</p>
+          <div class="keys"><button class="key tab" type="button" aria-label="Tab key"><b aria-hidden="true">&#8677;</b><span aria-hidden="true">tab</span></button><button class="key tab" type="button" aria-label="Tab key, second press"><b aria-hidden="true">&#8677;</b><span aria-hidden="true">tab</span></button></div></div>
+        <div class="find">
+          <ul class="seen" aria-hidden="true"></ul>
+          <form class="ask"><div class="mirror" aria-hidden="true"></div><input type="text" aria-label="Prompt" autocomplete="off" spellcheck="false"><output class="sr" aria-live="polite"></output></form>
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="work">
-    <div class="pin">
-      <div class="say"><h2>Work</h2><p>AI engineering intern at Cape.io, co-founder of Stacklink, two hackathons, and Computer Science and Engineering at TU Eindhoven.</p></div>
-      <button class="folder" type="button" data-f="cape"><strong>Cape.io</strong><span>AI engineering intern, 2026</span></button>
-      <button class="folder" type="button" data-f="stacklink"><strong>Stacklink</strong><span>Co-founder, 2026</span></button>
-      <button class="folder" type="button" data-f="hack"><strong>Hackathons</strong><span>2026</span></button>
-      <button class="folder" type="button" data-f="tue"><strong>TU Eindhoven</strong><span>2024 to now</span></button>
+  <section id="work" class="work">
+    <h2>Work</h2>
+    <div class="row">
+      <canvas data-view="folders" aria-hidden="true"></canvas>
+      <button class="folder" type="button" data-f="cape" aria-expanded="false" aria-controls="drawer"><strong>Cape.io</strong><span>AI engineering intern, 2026</span></button>
+      <button class="folder" type="button" data-f="stacklink" aria-expanded="false" aria-controls="drawer"><strong>Stacklink</strong><span>Co-founder, 2026</span></button>
+      <button class="folder" type="button" data-f="hack" aria-expanded="false" aria-controls="drawer"><strong>Hackathons</strong><span>2026</span></button>
+      <button class="folder" type="button" data-f="tue" aria-expanded="false" aria-controls="drawer"><strong>TU Eindhoven</strong><span>2024 to now</span></button>
     </div>
-  </section>
-
-  <section id="contact">
-    <div class="pin">
-      <div class="say"><h2>Contact</h2><p class="mail"><a href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></p><p class="ways"><a class="go" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a><a href="https://github.com/LucasDuys">GitHub</a></p></div>
-      <span class="sr" role="img" aria-label="Portrait of Lucas"></span>
-    </div>
+    <div id="drawer" role="region" aria-labelledby="drawer-h"><div class="in"><div class="lay">
+      <figure><img alt=""></figure>
+      <div class="side"><h3 id="drawer-h"></h3><div class="lines"></div><button class="shut" type="button">Close</button></div>
+      <div class="strip"></div>
+    </div></div></div>
   </section>
 </main>
 
-<dialog id="open" aria-labelledby="open-h">
-  <button class="shut" type="button" aria-label="Close">Close</button>
-  <figure><img alt=""></figure>
-  <div class="about"><h2 id="open-h"></h2><div class="lines"></div></div>
-  <div class="strip"></div>
-</dialog>
+<footer id="contact">
+  <div class="reach">
+    <h2>Contact</h2>
+    <p class="mail"><a href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></p>
+    <p class="ways"><a class="go" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a><a href="https://github.com/LucasDuys">GitHub</a></p>
+  </div>
+  <img class="me" src="../_shared/photos/portrait.webp" width="800" height="800" alt="Lucas Duys" loading="lazy">
+  <canvas data-view="foot" aria-hidden="true"></canvas>
+</footer>
 <script type="module" src="main.js"></script>
 <script type="module" src="../_shared/switch.js"></script>
 </body>

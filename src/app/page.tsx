@@ -99,7 +99,7 @@ export default function Home() {
               <li>
                 <p className="period">2026</p>
                 <div className="role">
-                  <h3>Co-founder</h3>
+                  <h3>Project</h3>
                   <p><a href="https://stacklink.nl">Stacklink <span aria-hidden="true">↗</span></a></p>
                 </div>
                 <div className="role-detail">

@@ -73,11 +73,11 @@ void main(){ vec3 p=position; vec2 q=p.xy-uPivot; p.z += clamp(uBend.x*q.x*q.x +
 const bend0 = () => ({ uBend: { value: new T.Vector3() }, uPivot: { value: new T.Vector2() } });
 
 /** One colour with light: folder backs, plates, bodies. */
-export function solid(color, k = .5, spec = .05) {
-  return new T.ShaderMaterial({ uniforms: { ...bend0(), uC: { value: hex(color) }, uK: { value: k }, uS: { value: spec } }, vertexShader: VERT,
-    fragmentShader: `uniform vec3 uC; uniform float uK,uS; varying vec3 vN,vW,vL; varying float vF; ${LIGHT}
+export function solid(color, k = .5, spec = .05, broad = 28) {
+  return new T.ShaderMaterial({ uniforms: { ...bend0(), uC: { value: hex(color) }, uK: { value: k }, uS: { value: spec }, uE: { value: broad } }, vertexShader: VERT,
+    fragmentShader: `uniform vec3 uC; uniform float uK,uS,uE; varying vec3 vN,vW,vL; varying float vF; ${LIGHT}
     void main(){ vec3 n=normalize(vN); vec3 h=normalize(normalize(vec3(-.4,.7,.6))+normalize(cameraPosition-vW));
-    vec3 c=uC*lit(n,uK)+uS*pow(max(dot(n,h),0.),28.); c+=(hash(floor(gl_FragCoord.xy))-.5)*.008; gl_FragColor=vec4(c,1.); }` });
+    vec3 c=uC*lit(n,uK)+uS*pow(max(dot(n,h),0.),uE); c+=(hash(floor(gl_FragCoord.xy))-.5)*.008; gl_FragColor=vec4(c,1.); }` });
 }
 
 /** Frosted front pocket: what lies inside glows through, blurred, from a quarter-size picture of the cards alone. */
@@ -170,7 +170,7 @@ export class Decal {
   constructor(el, obj, { x = 0, y = 0, z = 0, w, h, k = 1, flip = false }) { Object.assign(this, { el, obj, x, y, z, w, h, k, flip, show: true, was: '' }); Decal.all.push(this); this.size(); }
   size() { const p = view.ppu * this.k; this.p = p; this.el.style.width = this.w * p + 'px'; this.el.style.height = this.h * p + 'px'; this.el.style.fontSize = .1 * p + 'px'; }
   update() {
-    const vis = this.show && this.obj.visible && (!this.obj.parent || this.obj.parent.visible); let t = 'none';
+    let vis = this.show, t = 'none'; for (let o = this.obj; o && vis; o = o.parent) vis = o.visible;
     if (vis) { const s = 1 / this.p, f = this.flip ? -1 : 1; // flip: on the underside, turned over the x axis
       M.set(s, 0, 0, this.x - this.w / 2, 0, -s * f, 0, this.y + f * this.h / 2, 0, 0, s, this.z, 0, 0, 0, 1);
       Q.multiplyMatrices(VP, this.obj.matrixWorld).multiply(M); const e = Q.elements;

@@ -19,7 +19,7 @@ const F = {
   antler: new Folder({ back: '#1F3D2B', pocket: '#F4C3C2', glow: .74, cards: [{ map: flat('#2f5a40') }, { map: lines('#1F3D2B', 7) }, { map: lines('#1F3D2B', 6) }] }),
   tue: new Folder({ back: '#B3123A', pocket: '#FBE8B5', glow: .78, cards: [{ map: lines('#B3123A', 7) }, { map: big('#B3123A', '#FBE8B5', '2', 640) }, shot('award')] }),
   cape: new Folder({ back: '#2340B0', pocket: '#F5A623', glow: .6, cards: [{ map: lines('#2340B0', 8) }, { map: flat('#5f7be0') }, { map: lines('#2340B0', 7) }] }),
-  stage: new Folder({ back: '#4E5426', pocket: '#CFC0F0', glow: .8, cards: [print('talk'), print('back', { back: photo('portrait'), paperBack: '#fff', focus: [.5, .42] })] }),
+  stage: new Folder({ back: '#4E5426', pocket: '#CFC0F0', glow: .8, cards: [print('talk'), print('back', { back: photo('portrait'), paperBack: '#ffffff', focus: [.5, .42] })] }),
   now: new Folder({ back: '#3A241C', pocket: '#3A241C', shut: true, cards: [{ map: bars, paper: '#f4efe9' }] }),
 };
 const R = {
@@ -32,7 +32,7 @@ const story = Object.values(F), record = Object.values(R), RK = Object.keys(R), 
 const band = new Band(F.now, '#BFD9EE'), slips = new Slips(10000, '#1F3D2B'), fan = new Fan(70, '#B3123A', '#FBE8B5'); fan.paint(FONT);
 const tower = new Tower(500); tower.u.uT.value = rowsTexture(FONT);
 const world = new T.Group(); scene.add(world); const one = new Card({ w: 2.5, h: 3.2, r: .03, map: tower.u.uT.value }, world); one.mesh.layers.disable(1);
-const SW = view.phone ? 5.7 : 8.5, SH = view.phone ? 5.6 : 5.0; // the little screen is taller on a phone
+const SW = view.phone ? 5.7 : 8.1, SH = view.phone ? 5.6 : 5.0; // the little screen is taller on a phone
 const kOpt = new Key(2.7, 2.2, '#F5A623', '#3A241C'), kTab = new Key(3.2, 2.2, '#2340B0', '#1a2350'), slab = new Slab(SW, SH, '#3A241C', '#17171a', '#17171a');
 prints.forEach((c) => { c.hit = new T.Object3D(); F.stage.g.add(c.hit); }); const dougAt = new T.Object3D(); scene.add(dougAt);
 
@@ -113,12 +113,12 @@ for (const [id, k] of [['#key-option', kOpt], ['#key-tab', kTab]]) { const el = 
 
 // ---------- the stage: one box right of the words (below them on a phone). Positions are in stage units, +-4.3 wide, +-4.6 high ----------
 const B = { x: 0, y: 0, u: 1 }, X = (x) => B.x + x * B.u, Y = (y) => B.y + y * B.u, FAR = 10.5;
-const PILE = { antler: [-2.15, .75, .27, 1.28, 0], tue: [-.75, 1.6, .1, 1.28, .3], cape: [.95, 1.62, -.09, 1.28, .6], stage: [2.35, .8, -.26, 1.28, .3], now: [0, -1.25, -.03, 1.72, 1.0] };
-const FAN = { x: -.75, y: -.75, r: 3.1, s: .98, a0: 97, a1: -97 }, TOWER = [-.7, 1.2], PAGE = [2.5, -.3], PRINTS = [[1.05, 2.2, .06, 1.72], [-.25, -.95, -.045, 2.32]], ORDER = ['cape', 'tue', 'stage', 'antler', 'now'], SEAT = [[-2.15, 1.0], [2.15, 1.0], [-2.15, -3.05], [2.15, -3.05]];
+const PILE = { antler: [-1.95, .85, .26, 1.14, 0], tue: [-.85, 2.0, .1, 1.18, .3], cape: [.85, 1.95, -.08, 1.18, .6], stage: [2.0, .8, -.25, 1.14, .3], now: [.05, -1.45, -.035, 1.46, 1.0] };
+const FAN = { x: -.75, y: -.75, r: 3.1, s: .98, a0: 97, a1: -97 }, TOWER = [-.7, 1.2], PAGE = [2.75, .5], PRINTS = [[1.05, 2.2, .06, 1.72], [-.25, -.95, -.045, 2.32]], ORDER = ['cape', 'tue', 'stage', 'antler', 'now'], SEAT = [[-2.15, 1.0], [2.15, 1.0], [-2.15, -3.05], [2.15, -3.05]];
 function layout() {
-  measure(); const ph = view.phone; Object.assign(B, ph ? { x: 0, y: -1.75, u: view.W / 9.1 } : { x: view.W * .148, y: .05, u: clamp(view.W / 17.78, .62, 1.04) }); for (const d of Decal.all) d.size();
+  measure(); const ph = view.phone; Object.assign(B, ph ? { x: 0, y: -1.75, u: view.W / 9.1 } : { x: view.W * .164, y: .05, u: clamp(view.W / 17.78, .62, 1.04) }); for (const d of Decal.all) d.size();
   tower.u.uO.value.set(X(TOWER[0]), Y(TOWER[1]), 0); tower.u.uS.value.set(2.5 * B.u, 3.2 * B.u, .03 * (ph ? .8 : 1));
-  const a = slips.rest.array, n = slips.n; for (let i = 0; i < n; i++) { const w = rnd(i * 1.37) * 6.283, r = Math.pow(rnd(i * 2.11 + 5), .56) * (1 + .1 * Math.sin(w * 3 + 1) + .06 * Math.sin(w * 5)), sq = 1 / Math.pow(Math.abs(Math.cos(w)) ** 3 + Math.abs(Math.sin(w)) ** 3, 1 / 3); a.set([X(.05 + r * sq * Math.cos(w) * 3.75), Y(.75 + r * sq * Math.sin(w) * 3.3), rnd(i * 3.3) * 6.283, i], i * 4); }
+  const a = slips.rest.array, n = slips.n; for (let i = 0; i < n; i++) { const w = rnd(i * 1.37) * 6.283, r = Math.pow(rnd(i * 2.11 + 5), .56) * (1 + .035 * Math.sin(w * 3 + 1) + .03 * Math.sin(w * 5) + .16 * rnd(i + .7) ** 9), sq = 1 / Math.pow(Math.abs(Math.cos(w)) ** 3 + Math.abs(Math.sin(w)) ** 3, 1 / 3); a.set([X(.05 + r * sq * Math.cos(w) * 3.55), Y(.7 + r * sq * Math.sin(w) * 3.25), rnd(i * 3.3) * 6.283, i], i * 4); }
   [[-.62, 1.0, -.2], [.5, 1.28, .32]].forEach((q, j) => a.set([X(q[0]), Y(q[1]), q[2], 0], (n - 2 + j) * 4)); slips.rest.needsUpdate = true; slips.u.uSz.value.set(.088 * B.u, .055 * B.u); slips.u.uWind.value.forEach((q) => { q.w = .6 * B.u * B.u; }); wake.on = true;
 }
 
@@ -133,7 +133,7 @@ function lean(f, amt = 1) { if (!ptr.on || calm) { f.rx.t = f.ry.t = 0; return; 
 /** folder f belongs to step i: comes from the front edge, rests, is shoved away over the back. true while its cards may be out */
 function seat(f, i, x, y, s, rz, o = .42) {
   const here = act(i, .16), out = cur !== i && gone(i) > .2, to = i < cur || (cur === i && dir < 0 && !here) ? FAR : -FAR; const ty = here || (cur !== i && !out) ? Y(y) + pull * .5 : (cur > i ? 1 : cur < i ? -1 : dir > 0 ? -1 : 1) * FAR + B.y;
-  if (!f.on || f.owner !== i) { f.owner = i; f.on = true; f.air = false; f.x.set(X(x)); f.y.set(ty); f.rz.set(rz + .3); f.s.set(s * B.u); f.floor = 0; f.z.set(0); f.fan.set(0); f.peek.set(0); }
+  if (!f.on || f.owner !== i) { f.owner = i; f.on = true; f.air = false; if (i !== ANT) f.cards.forEach((c) => { c.mesh.visible = true; }); f.x.set(X(x)); f.y.set(ty); f.rz.set(rz + .3); f.s.set(s * B.u); f.floor = 0; f.z.set(0); f.fan.set(0); f.peek.set(0); }
   const busy = act(i, .5) || (cur !== i && gone(i) < .16); f.pose({ x: X(x), y: ty, rz: here || (cur !== i && !out) ? rz : rz + (ty > 0 ? .25 : -.25), s: s * B.u, floor: 0, open: busy ? o : .09, peek: 0, fan: 0 }); f.rx.t = f.ry.t = 0; f.on = cur === i || gone(i) < 1.1; return busy;
 }
 function direct(dt) {
@@ -165,9 +165,9 @@ function direct(dt) {
     dDoug.show = slab.on; if (slab.on) { const s = ph ? .62 : 1.05 * u; dougAt.position.set(X(-3.05), Y(ky + .1) + (slab.y.x - Y(ph ? .75 : 1.2)), .02 + slab.z.x * .5); dougAt.scale.setScalar(s); dougAt.rotation.z = .05 + slab.rx.v * .06; dougAt.updateMatrixWorld(); rc.look(clamp((ptr.x - scrX(dougAt.position.x)) / (view.w * .3), -1, 1)); }
     rc.side(on ? (b ? 'b' : 'a') : ''); }
   // work
-  RK.forEach((k, j) => { const f = R[k], me = open === k, away = open && !me, here = act(WORK, .1 + j * .06), [x, y] = me ? [0, -3.75] : SEAT[j], side = (cur > WORK || (cur === WORK && dir < 0) ? 1 : -1) * (FAR + 3); f.on = live(WORK, .8); if (!f.on) { f.was = false; return; } if (!f.was) { f.was = true; f.x.set(X(x)); f.y.set(B.y + side); f.rz.set(.2); f.s.set(1.04 * u); f.z.set(0); } const hv = hot === k && !open;
+  RK.forEach((k, j) => { const f = R[k], me = open === k, away = open && !me, here = act(WORK, .1 + j * .06), [x, y] = me ? [0, -3.75] : SEAT[j], side = (cur > WORK || (cur === WORK && dir < 0) ? 1 : -1) * (FAR + 3); f.on = live(WORK, .8); dFold[k].show = cur === WORK && !away; if (!f.on) { f.was = false; return; } if (!f.was) { f.was = true; f.x.set(X(x)); f.y.set(B.y + side); f.rz.set(.2); f.s.set(1.04 * u); f.z.set(0); } const hv = hot === k && !open;
     f.pose({ x: X(x), y: here ? (away ? Y(y) - 13 * u * (y > 0 ? -1 : 1) : Y(y) + pull * .4) : cur === WORK ? B.y + side : B.y + side, s: (me ? .96 : 1.04) * u, rz: (rnd(j + 4) - .5) * .05, floor: 0, fan: hv ? 1 : me ? .35 : 0, peek: 0, open: hv || me ? .26 : .1 }); if (open) f.rx.t = f.ry.t = 0; else lean(f, .8);
-    if (me) { const c = f.cards[card], p = ptr.on && !calm ? onTable(ptr.x, ptr.y) : null; f.send(c, { x: X(0), y: Y(1.5), z: .6, s: 2.68 * u, rz: -.01, rx: p ? clamp((Y(1.5) - p.y) * .012, -.07, .07) : 0, ry: p ? clamp((p.x - X(0)) * .012, -.08, .08) : 0 }); c.recv = -.1; } dFold[k].show = cur === WORK && !away; });
+    if (me) { const c = f.cards[card], p = ptr.on && !calm ? onTable(ptr.x, ptr.y) : null; f.send(c, { x: X(0), y: Y(1.5), z: .6, s: 2.68 * u, rz: -.01, rx: p ? clamp((Y(1.5) - p.y) * .012, -.07, .07) : 0, ry: p ? clamp((p.x - X(0)) * .012, -.08, .08) : 0 }); c.recv = -.1; } });
   dBig.show = !!open; if (open) { dBig.obj = R[open].cards[card].mesh; dBig.z = .02; }
   // contact: the folders come back squared up, his face on top
   if (live(END, .9)) { const s = 1.5 * u, on = cur === END, sq = act(END, .85) || calm; ORDER.forEach((k, j) => { const f = F[k], own = { antler: ANT, tue: TUE, cape: CAPE, stage: STAGE, now: NOW }[k]; if (!on && own === cur) return; f.on = on || gone(END) < .85; f.owner = -1; f.pose({ x: X(sq ? 0 : (rnd(j) - .5) * 1.4), y: on ? Y(sq ? -1 : -1 + (rnd(j + 9) - .5) * .7) : -FAR - 2, rz: sq ? .03 : (rnd(j * 2 + 1) - .5) * .7, s, floor: j * .2 * s, open: .02, peek: 0, fan: 0 }); f.rx.t = f.ry.t = 0; f.cards.forEach((c) => { c.mesh.visible = j > 2 || k === 'stage'; }); });

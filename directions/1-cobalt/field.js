@@ -35,8 +35,8 @@ float outside(vec4 k, vec2 p){ vec2 d = max(k.xy - p, p - k.zw); return smoothst
 out vec2 v; flat out float vR; flat out vec3 vC;
 void main(){ ${QUAD}
   float q = wave(aA.xy, aSeed), back = step(.5, q);
-  float rA = aA.z < 0. ? max(uPitch * .085, rad(toneOf(uPicA, uToneA, aHome, 0.), uPitch)) : aA.z;
-  float rB = aB.z < 0. ? max(uPitch * .085, rad(toneOf(uPicB, uToneB, aHome, 0.), uPitch)) : aB.z;
+  float rA = aA.z < 0. ? max(aA.z < -1.5 ? 0. : uPitch * .085, rad(toneOf(uPicA, uToneA, aHome, 0.), uPitch)) : aA.z;
+  float rB = aB.z < 0. ? max(aB.z < -1.5 ? 0. : uPitch * .085, rad(toneOf(uPicB, uToneB, aHome, 0.), uPitch)) : aB.z;
   float e, r, tiny = uPitch * .13;
   if (uFlood > .5) {
     e = smoothstep(.46, 1., q); e = e * e * (3. - 2. * e);
@@ -51,7 +51,7 @@ void main(){ ${QUAD}
   vec2 go = aB.xy - aA.xy; float len = length(go), mid = sin(3.14159265 * e);
   vec2 pos = mix(aA.xy, aB.xy, e) + vec2(-go.y, go.x) * mid * uFlight * (.35 + aSeed * .65) * smoothstep(0., uPitch * 3., len);
   // the hand: a slow swirl kept in a small force map, plus rings from a press
-  vec3 f = texture(uForce, pos / uRes).xyz; pos += f.xy; r += min(r * .55 + uPitch * .05, uPitch * .3) * f.z;
+  vec3 f = texture(uForce, pos / uRes).xyz; pos += f.xy; r += min(r * .3 + uPitch * .06, uPitch * .2) * f.z;
   for (int i = 0; i < 4; i++) { vec4 g = uRing[i]; if (g.w <= 0.) continue; vec2 d = pos - g.xy; float D = length(d) + .001, x = (D - g.z) / (uPitch * 9.), k = exp(-x * x) * g.w; pos += d / D * k * uPitch * 1.5; r += k * min(r * .8 + uPitch * .1, uPitch * .42); }
   r *= uP < .5 ? outside(uKeepA, pos) : outside(uKeepB, pos); // nothing ever crosses the text
   if (uIntro < 1.) { float d = length(aHome - uRes * .5) / length(uRes) * 1.6; float i = clamp((uIntro * 1.6 - d) / .6, 0., 1.); r = mix(uPitch * .36 * smoothstep(0., .5, i), r, smoothstep(.5, 1., i)); }
@@ -75,7 +75,7 @@ void main(){ float s = vD > .5 ? (vD > 1.5 ? vP.y : vP.x) : 0.; if (vD > .5 && m
 
 // The lens: the same grid cut in 4, then in 16, then the photo itself.
 const LENS_V = COMMON + `uniform vec4 uLens; out vec2 vP; void main(){ ${QUAD} vec2 pos = uLens.xy + corner * (uLens.z + uPitch); vP = pos; ${place} }`;
-const LENS_F = COMMON + TONE + `in vec2 vP; uniform vec4 uLens; uniform vec2 uGrid; uniform sampler2D uPhoto; uniform vec3 uInkA[3], uGroundA; uniform float uUseB, uCut; out vec4 o;
+const LENS_F = COMMON + TONE + `in vec2 vP; uniform vec4 uLens; uniform vec2 uGrid; uniform sampler2D uPhoto; uniform vec3 uInkA[3], uGroundA; uniform float uUseB, uRelit; out vec4 o;
 float tone(vec2 at, float b){ return uUseB > .5 ? toneOf(uPicB, uToneB, at, b) : toneOf(uPicA, uToneA, at, b); }
 void main(){
   vec2 rel = vP - uGrid; float p = uPitch; vec2 c = (floor(rel / p) + .5) * p; if (length(c + uGrid - uLens.xy) >= uLens.z || !(uUseB > .5 ? covers(uPicB, uToneB, c + uGrid) : covers(uPicA, uToneA, c + uGrid))) discard;
@@ -83,10 +83,11 @@ void main(){
   if (length(c + uGrid - uLens.xy) < uLens.z * .74) { p *= .5; c = (floor(rel / p) + .5) * p; lvl = 2; if (length(c + uGrid - uLens.xy) < uLens.z * .54) lvl = 3; }
   vec4 R = uUseB > .5 ? uPicB.rect : uPicA.rect; vec2 at = lvl == 3 ? vP : c + uGrid, uv = (at - R.xy) / R.zw;
   if (uv.x < 0. || uv.y < 0. || uv.x > 1. || uv.y > 1.) discard;
-  if (lvl == 3) { vec4 s = texture(uPhoto, uv); o = vec4(s.rgb, 1.) * s.a; return; }
+  bool lit = (uUseB > .5 ? uPicB.k.x : uPicA.k.x) > 1.5;
+  if (lvl == 3) { vec4 s = texture(uPhoto, uv); if (lit) s.rgb += (1. - s.rgb) * tone(at, 9.) * uRelit; o = vec4(s.rgb, 1.); return; }
   float d = length(rel - c), t = tone(at, float(lvl));
   if (lvl == 1) { float r = max(p * .085, rad(t, p)); float a = clamp(r - d + .5, 0., 1.) * min(1., r * r * 3.2); o = vec4(uInkA[0], 1.) * a; return; }
-  vec4 s = textureLod(uPhoto, uv, 1.); float a = clamp(p * .56 - d + .5, 0., 1.) * s.a; o = vec4(s.rgb, 1.) * a;
+  vec4 s = textureLod(uPhoto, uv, 1.); if (lit) s.rgb += (1. - s.rgb) * t * uRelit; float a = clamp(p * .56 - d + .5, 0., 1.) * s.a; o = vec4(s.rgb, 1.) * a;
 }`;
 
 const FW = 64, FH = 36;
@@ -119,7 +120,7 @@ export function createField(canvas) {
   gl.bindTexture(gl.TEXTURE_2D, forceTex); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA16F, FW, FH);
   for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   F.push = (dt, ptr) => {
-    const { W, H, pitch } = F, s = pitch * 17, on = ptr.on; if (!on && energy < 1e-3) return; energy = 0;
+    const { W, H, pitch } = F, s = pitch * 15, on = ptr.on; if (!on && energy < 1e-3) return; energy = 0;
     dt = Math.min(dt, 1 / 30); const damp = Math.exp(-6.5 * dt), sp = Math.hypot(ptr.vx, ptr.vy), vx = ptr.vx, vy = ptr.vy;
     for (let y = 0, i = 0; y < FH; y++) for (let x = 0; x < FW; x++, i++) {
       const dx = (x + .5) / FW * W - ptr.x, dy = (y + .5) / FH * H - ptr.y, g = on * Math.exp(-(dx * dx + dy * dy) / (2 * s * s)), a = i * 2, b = i * 4;
@@ -171,7 +172,7 @@ export function createField(canvas) {
     gl.bindBuffer(gl.ARRAY_BUFFER, B.buf); gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 0, 0); gl.vertexAttribDivisor(2, 1);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.N);
     const S = p < .5 ? A : B;
-    if (L.r > pitch * 2 && S.photo) { common(lens); const v = lens.u; pic(lens, 'A', A); pic(lens, 'B', B); bind(0, A.tone, v.uToneA); bind(1, B.tone, v.uToneB); bind(3, S.photo, v.uPhoto); gl.uniform3f(v.uLight, ...st.light); gl.uniform3fv(v.uInkA, flat(S.ink)); gl.uniform4f(v.uLens, L.x, L.y, L.r, 1); gl.uniform2f(v.uGrid, F.gx, F.gy); gl.uniform1f(v.uUseB, p < .5 ? 0 : 1); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
+    if (L.r > pitch * 2 && S.photo) { common(lens); const v = lens.u; pic(lens, 'A', A); pic(lens, 'B', B); bind(0, A.tone, v.uToneA); bind(1, B.tone, v.uToneB); bind(3, S.photo, v.uPhoto); gl.uniform3f(v.uLight, ...st.light); gl.uniform3fv(v.uInkA, flat(S.ink)); gl.uniform4f(v.uLens, L.x, L.y, L.r, 1); gl.uniform2f(v.uGrid, F.gx, F.gy); gl.uniform1f(v.uUseB, p < .5 ? 0 : 1); gl.uniform1f(v.uRelit, S.gain ? .12 : .5); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); }
   };
   F.calm = () => energy < 1e-3;
   return F;

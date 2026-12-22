@@ -14,7 +14,7 @@ export function folders({ stage, still }) {
   const root = document.querySelector('.folders'), dlg = document.querySelector('dialog.open'), els = []; let opener = null;
   SETS.forEach((s, i) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-haspopup', 'dialog'); const pics = s.pics.slice(0, 3), n = pics.length + (s.text ? 1 : 0);
-    const cards = (s.text ? [`<span class="card text" style="--i:0;--k:0">${s.text}</span>`] : pics.map(([p], k) => `<span class="card" style="--i:${n === 1 ? 0 : (k - (n - 1) / 2).toFixed(2)};--k:${n - 1 - k}"><canvas width="640" height="396" data-pic="${p}"></canvas><img class="cut" data-src="${P}${p}.webp" alt=""></span>`)).join('');
+    const cards = (s.text ? [`<span class="card text" style="--i:0;--k:0">${s.text}</span>`] : pics.map(([p], k) => `<span class="card" style="--i:${n === 1 ? 0 : (k - (n - 1) / 2).toFixed(2)};--k:${n - 1 - k}"><canvas width="640" height="396" data-pic="${p}"></canvas><img data-src="${P}${p}.webp" alt=""></span>`)).join('');
     b.innerHTML = `${back}${cards}${front(i)}<span class="label"><b>${s.name}</b><span>${s.line}</span></span>`; b.addEventListener('click', () => open(s, b)); root.append(b); els.push(b);
   });
   async function open(s, b) {

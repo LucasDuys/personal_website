@@ -16,16 +16,16 @@ function reliefMap(G) { // the figure 2 between two branches, rounded like a str
 }
 function glyphMap(G, w, h, draw) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; draw(x, w, h); return G.texture(c, { internal: G.gl.R8, format: G.gl.RED }); }
 
-const LOOK = { back: { up: -19, fold: 9, photo: 0.28 }, talk: { up: -13, fold: 4, photo: 0.6 }, portrait: { up: -14, fold: 2.5, photo: 0.62 } };
+const LOOK = { back: { up: -19, fold: 9, photo: 0.28 }, talk: { up: -13, fold: 3, photo: 0.75 }, portrait: { up: -14, fold: 2, photo: 0.8 } };
 export async function createStage(canvas) {
   const G = makeGL(canvas); if (!G) return null; const { gl, view } = G, A = 'assets/', P = '../_shared/photos/';
   const run = { engrave: G.program(S.ENGRAVE), wave: G.program(S.WAVE), ground: G.program(S.GROUND), rose: G.program(S.GUILLOCHE, S.GUILLOCHE_V), marks: G.program(S.MARKS), medal: G.program(S.MEDAL), fan: G.program(S.FAN), print: G.program(S.PRINT), key: G.program(S.KEY) };
   const meta = await (await fetch(A + 'plates.json')).json(), plate = async (n) => { const m = meta[n], [tone, edge, hair, form] = await Promise.all([image(G, `${A}${n}-tone.webp`), image(G, `${A}${n}-sdf.webp`), image(G, `${A}${n}-hair.webp`, { mip: true }), halves(G, `${A}${n}.bin`, m.wl, m.hl)]); return { tone, edge, hair, form, m }; };
   const plates = { back: await plate('back') }, photos = {}; const photo = (n) => photos[n] ??= image(G, P + n + '.webp', { rgb: true, mip: true });
   const later = Promise.all([plate('talk').then((p) => { plates.talk = p; }), plate('portrait').then((p) => { plates.portrait = p; }), Promise.resolve()]);
-  await document.fonts.load('500 40px "Noto Serif Display"', '2'); await document.fonts.load('500 40px "Hanken Grotesk"', 'option'); const relief = reliefMap(G);
-  const keyFont = (s) => `500 ${s}px "Hanken Grotesk"`, optT = glyphMap(G, 380, 380, (x, w) => { x.lineWidth = 11; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(w * 0.27, w * 0.27); x.lineTo(w * 0.41, w * 0.27); x.lineTo(w * 0.60, w * 0.56); x.lineTo(w * 0.73, w * 0.56); x.moveTo(w * 0.56, w * 0.27); x.lineTo(w * 0.73, w * 0.27); x.stroke(); x.font = keyFont(50); x.textAlign = 'center'; x.fillText('option', w / 2, w * 0.80); });
-  const tabT = glyphMap(G, 620, 380, (x, w, h) => { x.lineWidth = 11; x.beginPath(); x.moveTo(w * 0.36, h * 0.40); x.lineTo(w * 0.60, h * 0.40); x.moveTo(w * 0.545, h * 0.27); x.lineTo(w * 0.61, h * 0.40); x.lineTo(w * 0.545, h * 0.53); x.moveTo(w * 0.645, h * 0.25); x.lineTo(w * 0.645, h * 0.55); x.stroke(); x.font = keyFont(50); x.textAlign = 'center'; x.fillText('tab', w / 2, h * 0.80); });
+  await document.fonts.load('500 40px "Noto Serif Display"', '2'); await document.fonts.load('600 40px "Hanken Grotesk"', 'option'); const relief = reliefMap(G);
+  const keyFont = (s) => `600 ${s}px "Hanken Grotesk"`, optT = glyphMap(G, 380, 380, (x, w) => { x.lineWidth = 15; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(w * 0.27, w * 0.27); x.lineTo(w * 0.41, w * 0.27); x.lineTo(w * 0.60, w * 0.56); x.lineTo(w * 0.73, w * 0.56); x.moveTo(w * 0.56, w * 0.27); x.lineTo(w * 0.73, w * 0.27); x.stroke(); x.font = keyFont(60); x.textAlign = 'center'; x.fillText('option', w / 2, w * 0.80); });
+  const tabT = glyphMap(G, 620, 380, (x, w, h) => { x.lineWidth = 15; x.beginPath(); x.moveTo(w * 0.36, h * 0.40); x.lineTo(w * 0.60, h * 0.40); x.moveTo(w * 0.545, h * 0.27); x.lineTo(w * 0.61, h * 0.40); x.lineTo(w * 0.545, h * 0.53); x.moveTo(w * 0.645, h * 0.25); x.lineTo(w * 0.645, h * 0.55); x.stroke(); x.font = keyFont(60); x.textAlign = 'center'; x.fillText('tab', w / 2, h * 0.80); });
   let waves = null, L = null;
 
   function resize(w, h, dpr) {
@@ -33,9 +33,9 @@ export async function createStage(canvas) {
     if (waves) waves.forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }); const k = Math.max(w, h) / 300; waves = [G.target(Math.round(w / k), Math.round(h / k)), G.target(Math.round(w / k), Math.round(h / k))];
     const tall = w / h < 0.9, u = tall ? Math.min(w / 390, h / 780) : Math.min(w / 2560, h / 1440);
     const fig = (n, H, cx, dy = 0) => { const m = meta[n], W = H * m.w / m.h; return [cx - W / 2, h - H + dy, W, H]; };
-    const left = tall ? -w : 1215 * u, cx = tall ? w * 0.5 : (left + w - 70 * u) / 2, cy = tall ? h * 0.665 : h * 0.5, sh = tall ? [cx - 166 * u, cy - 232 * u, 332 * u, 464 * u] : [cx - 575 * u, cy - 600 * u, 1150 * u, 1200 * u], pad = tall ? 14 * u : 56 * u;
-    L = { tall, u, su: tall ? u * 1.7 : u, left, cx, cy, back: fig('back', h * (tall ? 0.665 : 0.955), cx + (tall ? 0 : 20 * u)), talk: fig('talk', h * (tall ? 0.70 : 0.955), cx - (tall ? 10 : 40) * u), portrait: fig('portrait', h * (tall ? 0.60 : 0.955), cx),
-      keep: tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1], top: tall ? h * 0.30 : -h, grid: tall ? [80, 125] : [100, 100], pick: tall ? [44, 52] : [57, 40], medal: tall ? Math.min(w * 0.42, h * 0.28) : 545 * u, sheet: sh, area: [sh[0] + pad, sh[1] + pad, sh[2] - pad * 2, sh[3] - pad * 2], fan: tall ? [0, w, 0.60] : [left + 30 * u, w, 0.94] };
+    const left = tall ? -w : 1215 * u, cx = tall ? w * 0.5 : (left + w - 70 * u) / 2, cy = tall ? h * 0.665 : h * 0.5 + 48 * u, sh = tall ? [cx - 166 * u, cy - 232 * u, 332 * u, 464 * u] : [cx - 555 * u, cy - 572 * u, 1110 * u, 1144 * u], pad = tall ? 14 * u : 56 * u;
+    L = { tall, u, su: tall ? u * 1.7 : u, left, cx, cy, back: fig('back', h * (tall ? 0.665 : 0.955), cx + (tall ? 0 : 20 * u)), talk: fig('talk', h * (tall ? 0.86 : 1.26), cx - (tall ? 0 : 10) * u, h * (tall ? 0.18 : 0.33)), portrait: fig('portrait', h * (tall ? 0.72 : 1.2), cx + (tall ? 0 : 60 * u), h * (tall ? 0.10 : 0.275)),
+      keep: tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1], top: tall ? h * 0.30 : -h, grid: tall ? [80, 125] : [100, 100], pick: tall ? [44, 52] : [57, 40], medal: tall ? Math.min(w * 0.42, h * 0.28) : 560 * u, sheet: sh, area: [sh[0] + pad, sh[1] + pad, sh[2] - pad * 2, sh[3] - pad * 2], fan: tall ? [0, w, 0.60] : [left + 30 * u, w, 1136 / 1440 * u * 1440 / h] };
   }
   const blend = (on) => { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); };
 
@@ -43,19 +43,19 @@ export async function createStage(canvas) {
     const { T } = s, { w, h, d } = view, wv = { wave: waves[0].tex, veil: 1 }, u = L.u;
     if (s.waving) { blend(false); for (let i = 0; i < s.steps; i++) { const [a, b] = waves; gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); run.wave({ prev: a.tex, a: [s.from[0], h - s.from[1]], b: [s.to[0], h - s.to[1]], force: s.force / s.steps, damp: 0.985, wave: a.tex, veil: 1 }); waves.reverse(); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); wv.wave = waves[0].tex; }
     gl.viewport(0, 0, canvas.width, canvas.height); blend(false);
-    const engrave = (n, o) => { const p = plates[n], b = L[n]; run.engrave({ ...wv, tone: p.tone, edge: p.edge, form: p.form, hair: p.hair, box: b, crop: p.m.crop, lamp: s.lamp, focus: [b[0] + b[2] / 2, b[1] + b[3] * 0.4], paper: 0, rows: 240, flat0: 0.27, flat1: 0, keep: L.keep, top: L.top, hf: { back: 74, talk: 74, portrait: 82 }[n], ...LOOK[n], ...o }); };
+    const engrave = (n, o) => { const p = plates[n], b = L[n]; run.engrave({ ...wv, tone: p.tone, edge: p.edge, form: p.form, hair: p.hair, box: b, crop: p.m.crop, lamp: s.lamp, focus: [b[0] + b[2] / 2, b[1] + b[3] * 0.4], paper: 0, rows: 280, flat0: 0.27, flat1: 0, keep: L.keep, top: L.top, hf: { back: 74, talk: 74, portrait: 82 }[n], ...LOOK[n], ...o }); };
 
     if (T < 1.56 && plates.talk) { // 1. straight rules, him from behind, straight again, him talking
       const a = s.rise0 * (1 - io(seg(T, 0.46, 0.62))), b = io(seg(T, 0.62, 0.82)) * (1 - io(seg(T, 1.2, 1.36))), k = L.keep; engrave(T < 0.62 ? 'back' : 'talk', { A: C.ox, B: C.bone, rise: T < 0.62 ? a : b, flat0: 0.27 * s.drawn * (1 - seg(T, 1.44, 1.54)), glow: 0.8, keep: L.tall ? k : [mix(-600 * u, k[0], io(s.open)), k[1], k[2], k[3]] });
     } else if (T > 7.62 && plates.portrait) engrave('portrait', { A: C.navy, B: C.bone, rise: io(seg(T, 7.72, 8.0)), flat0: 0.27 * io(seg(T, 7.62, 7.76)), glow: 0.8 });
     else {
       let A = C.ox, B = C.ox, q = 0; for (const x of GROUNDS) if (T >= x[0]) { [, , A, B] = x; q = seg(T, x[0], x[1]); } run.ground({ ...wv, A, B, q, rows: 120, down: 0 });
-      blend(true); if (T > 1.5 && T < 6.6) { const c = q > 0.5 ? B : A, light = c[1] > 0.5, ink = [...(light ? C.navy : C.bone), light ? 0.2 : 0.17], open = Math.min(io(seg(T, 1.5, 1.8)), 1 - io(seg(T, 6.4, 6.6))) * (1 - 0.8 * Math.max(0, 1 - Math.abs(T - 4.64) * 6)); // the rosette stands behind the object only
-        for (const [z, lobes, depth, copies, dir] of [[0.47, 22, 0.16, 8, 1], [0.60, 34, 0.12, 8, -1]]) run.rose({ at: [L.cx, L.cy], size: z * (L.tall ? w * 0.95 : h * 0.98), lobes, depth: depth * open, turn: dir * (s.time * 0.012 + T * 0.22), copies, weight: Math.max(1 / d, L.su), left: L.left - w * 0.02, ink }, { count: 3200, instances: copies }); }
+      blend(true); if (T > 1.5 && T < 6.6 && !(T > 3.4 && T < 4.6)) { const c = q > 0.5 ? B : A, light = c[1] > 0.5, ink = [...(light ? C.navy : C.bone), light ? 0.2 : 0.17], open = T < 4 ? Math.min(io(seg(T, 1.5, 1.75)), 1 - io(seg(T, 3.2, 3.4))) : Math.min(io(seg(T, 4.62, 4.8)), 1 - io(seg(T, 6.4, 6.6))); // the rosette stands behind the object only
+        for (const [z, lobes, depth, copies, dir] of [[0.52, 14, 0.066, 12, 1], [0.60, 18, 0.050, 12, -1]]) run.rose({ at: [L.cx, L.cy], size: z * (L.tall ? w * 0.95 : h * 0.98), lobes, depth: depth * (0.3 + 0.7 * open), turn: dir * (s.time * 0.012 + T * 0.22), copies, weight: Math.max(1 / d, L.su), left: L.left - w * 0.02, ink: [ink[0], ink[1], ink[2], ink[3] * open] }, { count: 3200, instances: copies }); }
     }
     blend(true); const flip = (r, k) => [r[0], L.cy + (r[1] - L.cy) * k, r[2], r[3] * k];
     if (T > 1.36 && T < 2.5) { // 2. the rules swell into a sheet and are cut into ten thousand marks; two are struck in red
-      const k = Math.cos(Math.PI / 2 * io(seg(T, 2.24, 2.42))), v = seg(T, 1.36, 1.56); if (k > 0.004) run.marks({ ...wv, veil: v >= 1 ? 1 : 0.27 + 0.73 * io(v), sheet: flip(L.sheet, k), area: flip(L.area, k), grid: L.grid, pick: L.pick, cut: 1, strike: s.strike, u: L.su, thick: (L.tall ? 0.75 : 1.5) * u * Math.max(k, 0.1), paper: C.bone, ink: C.mid, seal: C.seal });
+      const k = Math.cos(Math.PI / 2 * io(seg(T, 2.24, 2.42))), v = seg(T, 1.36, 1.56); if (k > 0.004) run.marks({ ...wv, veil: v >= 1 ? 1 : 0.27 + 0.73 * io(v), sheet: flip(L.sheet, k), area: flip(L.area, k), grid: L.grid, pick: L.pick, strike: s.strike, u: L.su, thick: (L.tall ? 0.7 : 1.35) * u, paper: C.bone, ink: C.mid, seal: C.seal });
     }
     if (T > 2.4 && T < 3.5) { // 3. turned over it is a medal: seventy beads, the second one red
       const a = io(seg(T, 2.4, 2.6)), z = io(seg(T, 3.2, 3.38)), r = L.medal, thin = seg(T, 3.34, 3.44);

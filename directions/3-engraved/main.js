@@ -36,7 +36,7 @@ function frame(now) {
   // the two are struck when the sheet lies still
   const hit = T > 1.52 && T < 2.5; S.strike = clamp(S.strike + (hit ? dt / 0.42 : -dt * 5)); if (S.strike >= 0.62 && !struck) { struck = true; const L = stage.layout(); drip(L.area[0] + (L.pick[0] + 2) / L.grid[0] * L.area[2], L.area[1] + (L.pick[1] + 0.5) / L.grid[1] * L.area[3], 2.2); } if (!hit) struck = false;
   const FA = [4.52, 4.82, 5.55, 5.78], FB = [5.6, 5.85, 6.55, 6.8]; [FA, FB].forEach((f, i) => { const y = feed(T, ...f), kk = keys[i]; move(sheets[i], y); move(kk.el, y); kk.v += ((kk.goal - kk.down) * 900 - kk.v * 38) * dt; kk.down = clamp(kk.down + kk.v * dt, -0.15, 1.05); kk.box = [kk.base[0], kk.base[1] + y, kk.base[2], kk.base[3]]; });
-  if (T > 5) fold.ready(); if (T > 6.4) { fold.els.forEach((el, i) => { const y = feed(T - i * 0.02, 6.58, 6.84, 7.5, 7.74), t = ptr.seen && on.work ? S.tilt : [0, 0], v = `translate3d(0,${y.toFixed(1)}px,0) rotateY(${(t[0] * 5).toFixed(2)}deg) rotateX(${(t[1] * -4).toFixed(2)}deg)`; if (el._y !== v) { el._y = v; el.style.transform = v; } }); }
+  if (T > 5) fold.ready(); { fold.els.forEach((el, i) => { const y = feed(T - i * 0.02, 6.58, 6.84, 7.5, 7.74), t = ptr.seen && on.work ? S.tilt : [0, 0], v = T < 6.5 ? `translate3d(0,${H}px,0)` : `translate3d(0,${y.toFixed(1)}px,0) rotateY(${(t[0] * 5).toFixed(2)}deg) rotateX(${(t[1] * -4).toFixed(2)}deg)`; if (el._y !== v) { el._y = v; el.style.transform = v; } }); }
   if (on.now) { const r = markBox; mark.style.setProperty('--mx', (S.lamp[0] - r[0]).toFixed(0) + 'px'); mark.style.setProperty('--my', (S.lamp[1] - r[1]).toFixed(0) + 'px'); }
   words(T); stage.render(S); requestAnimationFrame(frame);
 }

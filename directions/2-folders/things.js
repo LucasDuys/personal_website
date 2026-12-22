@@ -56,7 +56,7 @@ export class Folder {
     this.back = new T.Mesh(backGeo, solid(back, .5, .03)); this.g.add(this.back);
     const spine = new T.Mesh(spineGeo, solid(shut ? pocket : back, .45, .03)); spine.position.set(0, -FH / 2 + .08, .02); this.g.add(spine);
     this.hinge = new T.Group(); this.hinge.position.set(0, -FH / 2 + .01, .12); this.g.add(this.hinge);
-    this.pocket = new T.Mesh(shut ? lidGeo : pockGeo, shut ? solid(pocket, .5, .04) : frost(pocket, back, glow, PH)); this.pocket.position.y = (shut ? FH - .04 : PH) / 2; this.hinge.add(this.pocket);
+    this.pocket = new T.Mesh(shut ? lidGeo : pockGeo, shut ? solid(pocket, .7, .17, 7) : frost(pocket, back, glow, PH)); this.pocket.position.y = (shut ? FH - .04 : PH) / 2; this.hinge.add(this.pocket);
     this.cards = cards.map((c, i) => { const k = new Card({ w: 3.12, h: 2.02, r: .09, ...c }, this.g); k.i = i; return k; });
     for (const k of ['x', 'y']) this[k] = new S(0, 70, 13); this.z = new S(0, 120, 16); for (const k of ['rx', 'ry']) this[k] = new S(0, 150, 13); this.rz = new S(0, 80, 11); this.s = new S(1, 90, 15);
     this.open = new S(.09, 240, 13); this.peek = new S(0, 170, 17); this.fan = new S(0, 170, 17); this.hover = -1; this.floor = 0; this.air = false; this.on = false; this.leanX = this.leanY = 0; this.alpha = 1;
@@ -107,8 +107,8 @@ export class Band {
       for (let i = 1; i < N - 1; i++) { if (i === this.grab) continue; for (const [a, v] of [[this.dx, this.vx], [this.dy, this.vy]]) v[i] += ((a[i - 1] + a[i + 1] - 2 * a[i]) * K - v[i] * 7) * h; }
       for (let i = 1; i < N - 1; i++) { if (i === this.grab) continue; this.dx[i] += this.vx[i] * h; this.dy[i] += this.vy[i] * h; } }
     for (let i = 0; i < N; i++) e += Math.abs(this.dx[i]) + Math.abs(this.dy[i]); this.live = e; }
-  apply() { const N = this.N, open = this.f.open.x, b = -FH / 2 - .012, top = FH / 2 + .015;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * (1 - t ** 9); const z = .2 + (t < .001 || t > .999 ? -.12 : up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
+  apply() { const N = this.N, open = this.f.open.x, b = -FH / 2 - .03, top = FH / 2 + .03;
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * (1 - t ** 9); const z = (t < .001 || t > .999 ? .1 : .2 + up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
       const w = .062 / (1 + Math.abs(this.dx[i]) * .25), x = this.bx + this.dx[i], j = Math.min(N - 2, i), tx = this.dx[j + 1] - this.dx[j], ty = (top - b) / (N - 1) + this.dy[j + 1] - this.dy[j], l = Math.hypot(tx, ty); const nx = ty / l * w, ny = -tx / l * w; this.p.array.set([x - nx, y - ny, z, x + nx, y + ny, z], i * 6); }
     this.p.needsUpdate = true; }
 }
@@ -179,7 +179,7 @@ export class Tower {
 void main(){ float i=float(gl_InstanceID), r=hash(vec2(i,7.)), r2=hash(vec2(i,9.)), t=clamp((uG*1.05-i/uN)/.05,0.,1.); float f=1.-t*t; float base=(i+.5)*uS.z; float z=base+f*3.2; vL=position; vN=normal; vS=r; vI=i;
  float k=exp(-pow((base-uP.y)/.45,2.))*uP.z; float a=(r-.5)*.05+f*(r2-.5)*.7+k*(.22+.1*r)*(r2>.5?1.:-1.); vec2 p=position.xy*uS.xy*step(.0001,t); float c=cos(a),s=sin(a); p=mat2(c,s,-s,c)*p; p+=vec2(r2-.5,r-.5)*.05+vec2(f*(r-.5)*1.4+k*.12*(r-.5),0.); float q=base/12.; p+=uL*q*q;
  vN=vec3(mat2(c,s,-s,c)*normal.xy,normal.z); gl_Position=projectionMatrix*viewMatrix*vec4(uO.xy+p,uO.z+z+position.z*uS.z*.86,1.); }`,
-      fragmentShader: `uniform sampler2D uT; varying vec3 vL,vN; varying float vS,vI; ${LIGHT} void main(){ vec3 c; if(vN.z>.5) c=texture2D(uT,vL.xy+.5).rgb; else { float e=abs(vN.y)>.7?1.:.86; c=vec3(.965+.035*vS)*e*(.78+.24*smoothstep(-.5,.15,vL.z)); if(mod(vI,50.)<1.) c=mix(c,vec3(.137,.251,.69),.0); } gl_FragColor=vec4(c,1.); }` }));
+      fragmentShader: `uniform sampler2D uT; varying vec3 vL,vN; varying float vS,vI; ${LIGHT} void main(){ vec3 c; if(vN.z>.5) c=texture2D(uT,vL.xy+.5).rgb; else { float e=abs(vN.y)>.7?.945-.05*smoothstep(-.1,-.5,vL.x)+.035*smoothstep(.0,.4,vL.x):.80; c=vec3(.955+.045*vS)*vec3(.992,.995,1.)*e*(.74+.27*smoothstep(-.5,.2,vL.z)); } gl_FragColor=vec4(c,1.); }` }));
     this.mesh.frustumCulled = false; this.mesh.visible = false; scene.add(this.mesh); this.G = 0; this.lx = new S(0, 30, 3.2); this.k = new S(0, 90, 12); this.py = -99;
   }
   apply() { this.u.uG.value = this.G; this.u.uL.value.set(this.lx.x, 0); this.u.uP.value.set(0, this.py, this.k.x); const o = this.u.uO.value; if (this.G > 0) shadows.add(o.x, o.y, this.u.uS.value.x / 2, this.u.uS.value.y / 2, 0, .03, 0, .02 + .5 * Math.min(1, this.G * 4), 0, 0, clamp(this.G * 30)); }

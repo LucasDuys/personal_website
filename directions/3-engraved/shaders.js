@@ -51,7 +51,7 @@ void main(){
   float dif = sat(dot(n, l)*1.05 - .12), rim = pow(sat(1.-n.z), 1.5)*sat(dot(normalize(n.xy+1e-4), normalize(l.xy+1e-4))+.2);
   float v = mix((t0-.3)*1.35, t0*dif*1.75 - .03, 1.-photo) - em*1.5 + rim*.35;
   v = clamp(v, .05, .86);
-  float vh = clamp((t0-.30)*1.55*(.42 + .9*dif) + .06 + rim*.25 - em*.8, .03, .95);
+  float vh = clamp((t0-.27)*1.75*(.5 + .85*dif) + .09 + rim*.25 - em*.8, .05, .92);
   // two sets of rules: the full set only comes in where he is
   float inn = m*a, lineNo = floor(p.y/R.y*rows*.5+.5), h0 = hash(lineNo), run = ss(keep.x, keep.x + keep.y, p.x - h0*keep.y*1.1)*(1.-ss(keep.z - keep.w, keep.z, p.x + h0*keep.w*.8))*ss(top, top + R.y*.05, p.y + h0*R.y*.02);
   // the rules of the ground run out in points before they reach the words
@@ -70,6 +70,7 @@ void main(){
   L *= 1. - oc*(1.-hm*.5);
   // the light stands behind the paper: the dark ink lets a little of it through
   float gl = glow*exp(-pow(length(p - lamp.xy)/(R.y*.30), 2.))*(1.-m*.75);
+  gl += gl > .001 ? (hash2(gl_FragCoord.xy)-.5)*.05 : 0.;
   L = sat(L); o = vec4(mix(A + gl*(A*1.5 + vec3(.012)), B, L), 1.);
 }`;
 
@@ -101,15 +102,16 @@ float shadow(vec2 p, vec4 b, float u){ return .30*boxShade(p, b + vec4(0., 14., 
 `;
 // Ten thousand marks on a sheet, two in another ink
 export const MARKS = SHEET + `
-uniform vec4 sheet, area; uniform vec2 grid, pick; uniform float cut, strike, u, thick; uniform vec3 paper, ink, seal;
+uniform vec4 sheet, area; uniform vec2 grid, pick; uniform float strike, u, thick; uniform vec3 paper, ink, seal;
 void main(){ vec2 p = px(); float in0 = inBox(p, sheet), sh = shadow(p, sheet, u)*(1.-in0);
   vec2 cell = area.zw/grid, c = (p - area.xy)/cell; vec2 id = floor(c), d = (fract(c)-.5)*cell; float e = 6.*u; vec2 mid = area.xy + (id+.5)*cell;
-  float gx = press(mid + vec2(e,0)) - press(mid - vec2(e,0)), gy = press(mid + vec2(0,e)) - press(mid - vec2(0,e)), an = clamp((gx+gy)*2.6, -1.5, 1.5)*cut; d = mat2(cos(an), -sin(an), sin(an), cos(an))*d;
-  bool ok = id.x >= 0. && id.y >= 0. && id.x < grid.x && id.y < grid.y, mine = id.y == pick.y && (id.x == pick.x || id.x == pick.x+1.);
-  float hl = mix(.62, .31, cut)*cell.x, th = thick*mix(1., 1.-.55*pow(sat(abs(d.x)/hl), 2.), cut);
-  float m = ok && !mine ? sat((hl-abs(d.x))*D+.5)*sat((th-abs(d.y))*D+.5)*min(1., th*2.*D) : 0.;
+  float gx = press(mid + vec2(e,0)) - press(mid - vec2(e,0)), gy = press(mid + vec2(0,e)) - press(mid - vec2(0,e)), an = clamp((gx+gy)*2.6, -1.5, 1.5); d = mat2(cos(an), -sin(an), sin(an), cos(an))*d;
+  bool ok = id.x >= 0. && id.y >= 0. && id.x < grid.x && id.y < grid.y;
+  vec2 q0 = p - (area.xy + (pick + vec2(1.5, .5))*cell); float clear = strike > 0. ? sat(1. - ss(2.0, 3.1, max(abs(q0.x)/cell.x*.95, abs(q0.y)/cell.y)*1.))*strike : 0.;
+  float hl = .33*cell.y, th = thick*(1.-.5*pow(sat(abs(d.y)/hl), 2.)), m = ok ? sat((hl-abs(d.y))*D+.5)*sat((th-abs(d.x))*D+.5)*min(1., th*2.*D)*(1.-clear) : 0.;
   vec3 col = mix(paper, ink, m);
-  for (int k = 0; k < 2; k++) if (strike > 0.) { float z = mix(30., 2.5, 1.-pow(1.-strike, 3.)); vec2 q = p - (area.xy + (pick + vec2(float(k)*3.+.5, .5))*cell), hs = vec2(.36, .17)*cell.x*z; float t2 = hs.y*(1.-.5*pow(sat(abs(q.x)/hs.x), 2.)); col = mix(col, seal, sat((hs.x-abs(q.x))*D+.5)*sat((t2-abs(q.y))*D+.5)*ss(0., .5, strike)); }
+  // my co-founder and me: two strokes, struck in red
+  for (int k = 0; k < 2; k++) if (strike > 0.) { float z = mix(9., 1., 1.-pow(1.-strike, 3.)); vec2 q = q0 - vec2((float(k)-.5)*1.7*cell.x, 0.), hs = vec2(.40*cell.x, 1.55*cell.y)*z; float t2 = hs.x*(1.-.5*pow(sat(abs(q.y)/hs.y), 2.)); col = mix(col, seal, sat((hs.y-abs(q.y))*D+.5)*sat((t2-abs(q.x))*D+.5)*ss(0., .5, strike)); }
   lay(vec4(col*in0, in0 + sh)); }`;
 
 // A medal, ruled by machine: straight lines pushed aside by the height of the relief
@@ -134,7 +136,7 @@ void main(){ vec2 d = (px() - at)/rad; d.y = -d.y; float cx = cos(spin.x), sx = 
 export const FAN = `
 uniform float front, span, u, x0, x1, mid; uniform vec3 ink;
 void main(){ vec2 p = px(); float wv = press(p)*3.4*u, W = x1 - x0, x = (p.x - x0)/W, H = R.y*span; p.y += wv*ss(.1, .5, x);
-  float b[5] = float[5](.09, .36, .58, .78, .965), n[5] = float[5](1., 5., 25., 100., 500.), t[5] = float[5](7., 4.6, 3.4, 2.4, 1.45);
+  float b[5] = float[5](.07, .31, .51, .68, .82), n[5] = float[5](1., 5., 25., 100., 500.), t[5] = float[5](7., 4.6, 3.4, 2.4, 1.45);
   float cov = 0., dy = p.y - mid*R.y, y = dy/H + .5;
   if (x < b[0]) cov = sat((t[0]*.5*u - abs(dy))*D + .5)*step(0., x);
   else for (int k = 1; k < 5; k++) if (x < b[k] || k == 4) { float s = clamp((x-b[k-1])/(b[k]-b[k-1]), 0., 1.), e = max(1e-4, s*s*s*(s*(s*6.-15.)+10.)), de = 30.*s*s*(s-1.)*(s-1.)/((b[k]-b[k-1])*W), N0 = n[k-1], m = n[k]/N0;
@@ -157,7 +159,7 @@ export const KEY = `
 uniform vec4 box; uniform float down, u, rows; uniform sampler2D glyph; uniform vec3 A, B, lamp;
 float rb(vec2 q, vec2 b, float r){ q = abs(q) - b + r; return length(max(q, 0.)) + min(max(q.x, q.y), 0.) - r; }
 float top(vec2 p){ vec2 q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), k = -rb(q + vec2(0., 10.*u), box.zw*.5 - vec2(44., 40.)*u, 34.*u); float dish = dot(q/box.zw, q/box.zw)*.32; return (.55*ss(0., 16.*u, d) + (1.-dish)*ss(-3.*u, 26.*u, k)*(1.-.62*down)); }
-void main(){ vec2 p = px(), q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), h = top(p), e = 1.5*u; vec2 uv = (q + vec2(0., (10. + 22.*(1.-down) )*u))/box.zw + .5; float G = cubic(glyph, clamp(uv, 0., 1.)).r;
+void main(){ vec2 p = px(), q = p - box.xy - box.zw*.5; float d = -rb(q, box.zw*.5, 46.*u), h = top(p), e = 1.5*u; vec2 uv = (q + vec2(0., 12.*u))/box.zw + .5; float G = cubic(glyph, clamp(uv, 0., 1.)).r;
   vec3 n = normalize(vec3(-(top(p+vec2(e,0)) - top(p-vec2(e,0)))/(2.*e)*30.*u, -(top(p+vec2(0,e)) - top(p-vec2(0,e)))/(2.*e)*30.*u, 1.)), l = normalize(vec3(lamp.xy - p, lamp.z)); float dif = sat(dot(n, l)), v = clamp(pow(dif, 1.6)*.92, .06, .94);
-  float ph = (p.y - box.y)/box.w*rows + h*4.2 + press(p)*1.2 - G*1.4, L = rule(ph, mix(v, .03, G), grad(ph)), m = sat(d*D + .5);
-  float s = .5*exp(-pow(max(0., -rb(q - vec2(0., 26.*u), box.zw*.5, 60.*u)*-1.)/(46.*u), 2.)); vec3 c = mix(A, B, L); lay(vec4(c*m, m + (1.-m)*s*.8)); }`;
+  float ph = (p.y - box.y)/box.w*rows + h*4.2 + press(p)*1.2, L = rule(ph, v*.8*(1.-G), grad(ph)), m = sat(d*D + .5); L = max(L, ss(.35, .65, G)); G = 0.;
+  float sd = max(0., rb(q - vec2(0., 24.*u), box.zw*.5 - 8.*u, 50.*u)), s = .36*exp(-pow(sd/(26.*u), 2.)); vec3 c = mix(A, B, L); lay(vec4(c*m, m + (1.-m)*s)); }`;

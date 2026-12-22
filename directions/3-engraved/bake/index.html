@@ -60,7 +60,7 @@ window.bake = async (name) => {
   hair = blur(hair, w, h, 2.4).map((v) => sm(0.32, 0.68, v)); hair = blur(hair, w, h, 1.2);
   // tone
   const fine = mblur(L, M, w, h, 0.9), soft = mblur(L, M, w, h, 5), Ls = fine.map((v, i) => { const q = (1 - hair[i]) * (1 - sm(0.16, 0.3, soft[i])); return v * (1 - q) + soft[i] * q; }), mean = mblur(Ls, M, w, h, w * 0.045), va = mblur(Ls.map((v, i) => (v - mean[i]) ** 2), M, w, h, w * 0.06), tone = new Float32Array(N);
-  for (let i = 0; i < N; i++) { const dt = (Ls[i] - mean[i]) / (Math.sqrt(va[i]) + 0.018), g = Math.pow(clamp(Ls[i]), 0.55); tone[i] = clamp(g * 0.62 + 0.19 + 0.17 * Math.tanh(dt * 0.8) * (1 + hair[i] * 0.4)) * M[i] + (1 - M[i]) * 0.4; }
+  for (let i = 0; i < N; i++) { const dt = (Ls[i] - mean[i]) / (Math.sqrt(va[i]) + 0.018), g = Math.pow(clamp(Ls[i]), 0.55); const am = name === 'back' ? 0.17 : 0.17 + 0.11 * sm(0.28, 0.5, mean[i]); tone[i] = clamp(g * 0.62 + 0.19 + am * Math.tanh(dt * 0.8) * (1 + hair[i] * 0.4)) * M[i] + (1 - M[i]) * 0.4; }
   // extend tone past the edge so filtering never pulls in the background
   const te = mblur(tone, M, w, h, 5); for (let i = 0; i < N; i++) if (!M[i]) tone[i] = te[i] || 0.4;
   // relief: inflate the outline, with dips along the seams of the sleeves

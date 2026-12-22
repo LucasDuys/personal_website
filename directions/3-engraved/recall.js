@@ -17,7 +17,7 @@ export function recall({ keys, isOn, still }) {
   for (const n of ['left', 'right', 'happy']) new Image().src = `../_shared/doug/${n}.svg`;
   addEventListener('pointermove', (e) => { if (!isOn('recall') || performance.now() < happy) return; const r = doug.getBoundingClientRect(), d = e.clientX - r.left - r.width / 2; look(d < -r.width ? 'left' : d > r.width ? 'right' : 'ahead'); }, { passive: true });
   const add = (t, me) => { const li = document.createElement('li'); li.textContent = t; if (me) li.className = 'me'; li.classList.add('new'); thread.append(li); while (thread.children.length > 5) thread.firstChild.remove(); };
-  add(TALK[0][0]);
+  add('That walk was a good idea.'); add('Right? We should do it more often.', true); add(TALK[0][0]);
   function write() {
     if (busy) return; let k; do k = Math.floor(Math.random() * 3); while (k === last); last = k; text = TALK[at][1][k]; const t0 = performance.now(), my = ++job, box = written.parentNode; send.disabled = false; say.textContent = text; happy = t0 + 1600; look('happy');
     if (still) { written.textContent = text; return; } pen.classList.add('w');

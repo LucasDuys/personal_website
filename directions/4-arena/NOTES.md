@@ -5,6 +5,6 @@ Type: Anybody (width axis) for headlines, Archivo for text.
 Colour: midnight black ground, saffron only for him, powder blue for everybody else. Recall is the one blue section, like a lit screen.
 Motion: scroll is one to one. Every 3D picture sits in the page, draws in once, answers the pointer, and only renders while it is on screen (views in main.js, one shared WebGL context, copied into a canvas per picture).
 
-## State (22 Dec, 21:30)
-Rebuilding from "camera shots" to a real page (Lucas: "animated slide shows rather than one landing page").
+## State (22 Dec, 22:00): LAYOUT READY
+Whole page stands in real layout, 5.8 screens, every section works. Now: motion and finish, phone, reduced motion, speed.
 Modules: core.js (renderer, finishing pass), arena.js (hall, crowd, sign), him.js (silhouette), journey.js (columns, tree of 500, photo in 500 pieces), recall.js, work.js (folders), main.js (views, page).

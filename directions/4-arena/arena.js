@@ -32,7 +32,7 @@ export function crowd() {
     void main(){ vec2 h = v - vec2(0., .93); float head = length(h*vec2(1.12, .92)) - .125; vec2 b = abs(v - vec2(0., .28)) - vec2(.10, .28); float torso = length(max(b, 0.)) + min(max(b.x, b.y), 0.) - .16;
       vec2 a = v - vec2(.22, .62); float arm = max(abs(a.x - a.y*.10) - .052, abs(a.y) - .5); arm = mix(9., arm, step(.35, c.z + c.y)); float d = min(min(head, torso), arm); float w = fwidth(d); float al = smoothstep(w, -w, d); if (al < .02) discard;
       float g = exp(-length(v - vec2(.24, 1.16))*3.2); vec3 light = mix(POW, SAF, max(c.y*uTwo, sat(vw))); float up = smoothstep(.2, 1.1, v.y);
-      vec3 col = MID*(.06 + .34*up)*uAmb*(.5 + .8*c.w) + light*g*(.16 + vw*.5)*c.z + SAF*g*2.4*c.y*uTwo + SAF*sp*(.10 + .30*up)*(1.-c.y) + MID*uTwo*(1. + 3.*vw)*(.5*up + .5*smoothstep(.10, .0, abs(d))*up)*(.4 + c.w)*1.5; gl_FragColor = vec4(fogged(col, vd), al); }` }));
+      vec3 col = MID*(.06 + .34*up)*uAmb*(.5 + .8*c.w) + light*g*(.16 + vw*.5)*c.z + SAF*g*2.4*c.y*uTwo + SAF*sp*(.10 + .30*up)*(1.-c.y) + mix(MID, POW, .035)*uTwo*(1.5 + 4.*vw)*(.6*up + .5*smoothstep(.10, .0, abs(d))*up)*(.4 + c.w)*1.5; gl_FragColor = vec4(fogged(col, vd), al); }` }));
   const lights = (mir) => new THREE.Mesh(mk(), mat({ ...ADD, uniforms: { uM: { value: mir ? 1 : 0 } }, vertexShader: 'uniform float uM;' + LIT + /* glsl */`
     varying vec2 v; varying vec3 c; varying float k;
     void main(){ vec2 l = lit(); vec3 f = cameraPosition - iP; vec3 rt = normalize(vec3(f.z, 0., -f.x)); float bob = sin(uT*(.9+iS.y) + iS.x*40.);
@@ -63,16 +63,16 @@ export function floor(figure, name) { // the hall floor, black and wet: under it
     varying vec3 w; void main(){ vec3 e = cameraPosition - w; float d = length(e); float f = clamp(pow(max(1. - abs(e.y)/d, 0.), 4.), 0., 1.); vec3 c = MID*.045*uAmb; gl_FragColor = vec4(fogged(c, d), .84 - .40*f); }` }));
   m.rotation.x = -Math.PI / 2; m.position.set(0, 0, -78); m.renderOrder = -2; scene.add(m);
   // the stage he stands on: it catches the light of the hall and of the sign, and his shadow falls over it towards us
-  const u = { him: { value: figure }, nm: { value: name.tex }, uN: { value: name.box }, uMan: { value: 1 } };
+  const u = { him: { value: figure }, uN: { value: name.box }, uMan: { value: 1 } };
   const s = new THREE.Mesh(new THREE.PlaneGeometry(60, 14), mat({ uniforms: u, vertexShader: 'varying vec3 w; void main(){ w = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: /* glsl */`
-    uniform sampler2D him, nm; uniform vec4 uN; uniform float uMan; varying vec3 w; // uN: left, bottom, width, height of the sign, on z -2.8
+    uniform sampler2D him; uniform vec4 uN; uniform float uMan; varying vec3 w; // uN: left, bottom, width, height of the sign, on z -2.8
     float body(vec2 h, float l){ vec2 q = vec2(h.x/.659 + .5, (h.y - 1.1927)/1.8265); return uMan*textureLod(him, clamp(q, 0., 1.), l).r*step(abs(q.x-.5), .5)*step(q.y, 1.)*step(-.02, q.y); }
     void main(){ vec3 e = w - cameraPosition; float d = length(e); e /= d; vec3 r = vec3(e.x, -e.y, e.z); float el = r.y/length(r.xz), az = r.x/-r.z, lit = uOn*(1.-uOff);
       float fr = .05 + .95*pow(1. - r.y, 5.); float grain = .82 + .18*sin(az*61. + sin(w.z*2.1)*1.7)*sin(az*23. + 1.3); float band = (exp(-pow((el-.10)/.085, 2.)) + .30*exp(-pow((el-.16)/.20, 2.)))*grain;
       float t = max(w.z, 0.)/max(-r.z, .001); float m = w.z > 0. ? body(w.xy + r.xy*t, 2.5 + 1.1*t) : 0.; // his mirror image
       vec3 L = vec3(-3., 10., -90.); vec3 l = L - w; float t2 = max(w.z, 0.)/-l.z; float sh = w.z > 0. ? body(vec2(w.x + l.x*t2, 1.2 + (l.y)*t2*1.5), 3.2 + .7*w.z) : 0.; sh = max(sh, w.z > 0. ? .8*uMan*exp(-pow(w.x/.34, 2.) - w.z*w.z*9.) : 0.);
-      vec3 c = MID*.05 + (POW*.17*fr*band*(1.-.94*m) + (POW*.0075 + COB*.016)*exp(-max(w.z+2.9, 0.)*.26)*(1.-.92*sh))*lit;
-      float dx = max(max(uN.x - w.x, w.x - uN.x - uN.z), 0.), dz = w.z + 2.8; float sp = exp(-dx*1.5)*exp(-abs(dz)*.95); c += SAF*.050*sp*uSign*(1.-.8*sh); float tn = max(dz, 0.)/max(-r.z, .001); vec2 hn = w.xy + r.xy*tn; vec2 qn = vec2((hn.x-uN.x)/uN.z, (hn.y-uN.y)/uN.w); if (dz > 0. && qn.y < 1.3 && qn.y > -.6) c += SAF*.05*textureLod(nm, clamp(qn, 0., 1.), 6.8).g*fr*3.*uSign*smoothstep(1.3, .8, qn.y)*smoothstep(-.6, .1, qn.y)*smoothstep(-.03, .0, qn.x)*smoothstep(1.03, 1., qn.x);
+      vec3 c = MID*.05 + (mix(POW, COB*2.2, .55)*.20*fr*band*(1.-.94*m) + (POW*.0035 + COB*.034)*exp(-max(w.z+2.9, 0.)*.30)*(1.-.92*sh))*lit;
+      float dx = max(max(uN.x - w.x, w.x - uN.x - uN.z), 0.), dz = w.z + 2.8; float sp = exp(-dx*1.5)*exp(-abs(dz)*.95); c += SAF*.062*sp*uSign*(1.-.8*sh); 
       float edge = smoothstep(-2.89, -2.93, w.z); c += POW*.10*edge*lit; gl_FragColor = vec4(c, 1.); }` })); s.rotation.x = -Math.PI / 2; s.position.set(0, 1.2, 4.05); scene.add(s);
   const lip = new THREE.Mesh(new THREE.PlaneGeometry(60, 1.2), mat({ side: THREE.DoubleSide, vertexShader: 'varying vec3 w; void main(){ w = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*viewMatrix*vec4(w,1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(MID*.05, 1.); }' })); lip.position.set(0, 0.6, -2.95); scene.add(lip);
   return { hall: m, stage: s, lip, u };
@@ -109,8 +109,8 @@ export function sign(text) {
   const c = document.createElement('canvas').getContext('2d'), f = (p) => `800 extra-expanded ${p}px Anybody`; c.font = f(100); SIGN.px = Math.floor(100 * (SIGN.W - 8) / c.measureText(text).width); SIGN.y = Math.round(SIGN.px * 0.86);
   const tx = letters([text], f(SIGN.px), SIGN.px, 0, SIGN.W, SIGN.H, 26, SIGN.x, SIGN.y), root = new THREE.Group(), box = new THREE.Vector4(-4.4, 1.5, 4, 0.7); scene.add(root);
   const VS = 'varying vec2 v; varying vec3 w; void main(){ v = uv; vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; gl_Position = projectionMatrix*viewMatrix*p; }', q = new THREE.PlaneGeometry(1, 1); q.translate(0.5, 0.5, 0);
-  const back = new THREE.Mesh(q, mat({ transparent: true, depthWrite: false, uniforms: { t: { value: tx } }, vertexShader: VS, fragmentShader: 'uniform sampler2D t; varying vec2 v; varying vec3 w; void main(){ float a = smoothstep(.3, .7, texture2D(t, v).g); if (a < .01) discard; gl_FragColor = vec4(MID*.25 + SAF*.11*uSign, a); }' })); back.position.z = -0.035;
-  const face = new THREE.Mesh(q, mat({ transparent: true, depthWrite: false, uniforms: { t: { value: tx } }, vertexShader: VS, fragmentShader: /* glsl */`
+  const back = new THREE.Mesh(q, mat({ transparent: true, depthWrite: false, depthTest: false, uniforms: { t: { value: tx } }, vertexShader: VS, fragmentShader: 'uniform sampler2D t; varying vec2 v; varying vec3 w; void main(){ float a = smoothstep(.3, .7, texture2D(t, v).g); if (a < .01) discard; gl_FragColor = vec4(MID*.25 + SAF*.11*uSign, a); }' })); back.position.z = -0.035;
+  const face = new THREE.Mesh(q, mat({ transparent: true, depthWrite: false, depthTest: false, uniforms: { t: { value: tx } }, vertexShader: VS, fragmentShader: /* glsl */`
     uniform sampler2D t; varying vec2 v; varying vec3 w; void main(){ vec4 s = texture2D(t, v); float k = fwidth(s.g)*.7; float a = smoothstep(.5-k, .5+k, s.g); if (a < .01) discard; vec3 on = SAF*(1.02 + .34*smoothstep(.1, .9, s.r)) + vec3(.03,.05,.014)*smoothstep(.3, 1., s.r); gl_FragColor = vec4(mix(MID*.4 + POW*.012, on, uSign), a); }` }));
   // the light it gives to the haze round it
   const air = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat({ ...ADD, vertexShader: 'varying vec2 v; void main(){ v = uv*2.-1.; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: 'varying vec2 v; void main(){ vec2 q = vec2(max(abs(v.x)-.62, 0.)*2.6, v.y); float d = dot(q, q); gl_FragColor = vec4(SAF*.026*exp(-d*4.2)*smoothstep(1., .4, d)*uSign*(.9 + .1*sin(v.x*9. + uT*.3)), 0.); }' })); air.position.z = -0.2;

@@ -27,58 +27,41 @@ function printer(canvas, img, ink, pitchCss) {
   return { draw, to };
 }
 
-export function initFolders(app) {
-  const host = document.querySelector('#folders'), dlg = document.querySelector('#open'), work = document.querySelector('#work'), small = () => innerWidth <= 800;
+export function initFolders() {
+  const host = document.querySelector('#folders'), sheet = document.querySelector('#sheet'), small = () => innerWidth <= 800;
   const pitch = () => (small() ? 4 : Math.max(4, innerWidth / 2560 * 5.4)), loads = [];
   const list = DATA.map((f, i) => {
-    const b = el('button', 'folder'); b.type = 'button'; b.setAttribute('aria-haspopup', 'dialog'); const n = Math.max(1, f.pics.length);
+    const b = el('button', 'folder'); b.type = 'button'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'sheet'); const n = Math.max(1, f.pics.length);
     b.style.cssText = `--i:${i};--n:${n};--n1:${n === 1 ? 1 : 0};--c1:${f.c1};--c2:${f.c2};--fg:${f.fg};--t0:${f.tab[0]}%;--t1:${f.tab[1]}%`;
     const back = el('span', 'f-back'), cards = el('span', 'cards'), front = el('span', 'f-front'); front.append(el('strong', '', f.name), el('em', '', f.role));
-    const prints = []; f.pics.forEach(([src, alt], j) => { const c = el('span', 'card'); c.style.setProperty('--j', j); const im = new Image(); im.alt = ''; im.src = P + src + '.webp'; const cv = el('canvas'); cv.setAttribute('aria-hidden', 'true'); c.append(im, cv); cards.append(c); loads.push(im.decode().then(() => { prints[j] = printer(cv, im, f.ink, pitch); })); });
+    const prints = []; f.pics.forEach(([src], j) => { const c = el('span', 'card'); c.style.setProperty('--j', j); const im = new Image(); im.alt = ''; im.src = P + src + '.webp'; const cv = el('canvas'); cv.setAttribute('aria-hidden', 'true'); c.append(im, cv); cards.append(c); loads.push(im.decode().then(() => { prints[j] = printer(cv, im, f.ink, pitch); })); });
     if (f.type) { const c = el('span', 'card type', f.type); c.style.setProperty('--j', 0); cards.append(c); }
     b.append(back, cards, front); host.append(b); const o = { f, b, cards, prints, i };
-    const fan = (on) => { if (o.on === on) return; o.on = on; b.classList.toggle('fan', on); prints.forEach((p, j) => p.to(on ? 1 : 0, on ? 420 : 300, .5, 1, on ? j * 45 : 0)); };
+    const fan = (on) => { if (o.on === on || (on && cur === o)) return; o.on = on; b.classList.toggle('fan', on); prints.forEach((p, j) => p.to(on ? 1 : 0, on ? 420 : 300, .5, 1, on ? j * 45 : 0)); };
     b.addEventListener('pointerenter', (e) => e.pointerType !== 'touch' && fan(true)); b.addEventListener('pointerleave', () => fan(false)); b.addEventListener('focus', () => b.matches(':focus-visible') && fan(true)); b.addEventListener('blur', () => fan(false));
-    b.addEventListener('click', () => { if (small() && !o.on && !STILL) { fan(true); setTimeout(() => show(o), 260); } else show(o); }); o.fan = fan; return o;
+    b.addEventListener('click', () => { if (cur === o) return hide(); if (small() && !o.on && !STILL) { fan(true); setTimeout(() => show(o), 260); } else show(o); }); o.fan = fan; return o;
   });
-  const redraw = () => list.forEach((o) => o.prints.forEach((p) => p.draw(o.on ? 1 : 0))); addEventListener('resize', () => setTimeout(redraw, 200));
-  const ready = Promise.all(loads).then(redraw);
+  const redraw = () => list.forEach((o) => o.prints.forEach((p) => p.draw(o.on ? 1 : 0))); addEventListener('resize', () => setTimeout(redraw, 200)); Promise.all(loads).then(redraw);
 
-  let cur = null, shots = [], main = 0;
-  function slots() { // the chosen picture as large as the sheet allows, the others in a strip under it
-    const W = innerWidth, H = dlg.clientHeight || innerHeight, u = parseFloat(getComputedStyle(host).paddingLeft) || 16, m = small() ? 16 : u, n = shots.length, sb = dlg.querySelector('.say').getBoundingClientRect(), rg = document.createRange(); rg.selectNodeContents(dlg.querySelector('h2')); const say = { top: sb.top, bottom: sb.bottom, right: Math.max(sb.right, rg.getBoundingClientRect().right) }; if (!n) return [];
-    const x0 = small() ? m : say.right + m, fw = W - x0 - m, gap = m * .4, top = small() ? say.bottom + m : say.top, strip = n > 1 ? Math.min(small() ? 90 : H * .17, (fw - gap * (n - 2)) / (n - 1) * .559) : 0, room = H - top - m - (strip ? strip + gap : 0);
-    const ar = 1538 / 860, w = Math.min(fw, room * ar), h = w / ar, y0 = top, sw = strip * ar; let k = 0;
-    return shots.map((s, i) => i === main ? [W - m - w, y0, w, h] : [W - m - w + (sw + gap) * k++, y0 + h + gap, sw, strip]);
+  let cur = null, shots = [], main = 0, box = null, need = 0;
+  function slots() { // the chosen picture large, the others in a strip under it; returns places and the height the sheet needs
+    const W = innerWidth, sm = small(), m = sm ? 16 : innerWidth * .019, top = sm ? 26 : innerWidth * .03, r0 = box.getBoundingClientRect(), s = box.querySelector('.say').getBoundingClientRect(), n = shots.length, sayB = s.bottom - r0.top; if (!n) { need = sayB + top; return []; }
+    const x0 = sm ? m : W * .37, right = sm ? m : m, fw = W - x0 - right, gap = sm ? 8 : m * .4, ar = 1538 / 860, w = Math.min(fw, (sm ? 9e3 : innerHeight * .66) * ar), h = w / ar, y0 = sm ? sayB + 20 : top + W * .042, k = Math.max(1, n - 1), sw = Math.min(w * .3, (w - gap * (k - 1)) / k), sh = sw / ar; let q = 0; const X = W - right - w;
+    need = Math.max(sayB, y0 + h + (n > 1 ? gap + sh : 0)) + top; return shots.map((_, i) => i === main ? [X, y0, w, h] : [X + (sw + gap) * q++, y0 + h + gap, sw, sh]);
   }
-  const put = (s, r) => { s.e.style.transform = `translate(${r[0]}px,${r[1]}px) scale(${r[2] / s.w},${r[3] / s.h})`; };
-  function arrange(first) { const r = slots(); shots.forEach((s, i) => { if (!s.w) { s.w = r[main][2]; s.h = r[main][3]; s.e.style.width = s.w + 'px'; s.e.style.height = s.h + 'px'; } if (first) { put(s, first[i]); s.e.style.transform += ` rotate(${s.rot}deg)`; s.e.offsetWidth; } s.e.style.zIndex = i === main ? 5 : 6; put(s, r[i]); s.e.toggleAttribute('aria-current', i === main); s.e.setAttribute('aria-label', s.alt); }); }
+  const put = (s, r, rot) => { s.e.style.transform = `translate(${r[0]}px,${r[1]}px) scale(${r[2] / s.w},${r[3] / s.h})` + (rot ? ` rotate(${rot}deg)` : ''); };
+  function arrange(from) { const r = slots(); shots.forEach((s, i) => { if (!s.w) { s.w = r[main][2]; s.h = r[main][3]; s.e.style.width = s.w + 'px'; s.e.style.height = s.h + 'px'; } if (from) { s.e.style.transition = 'none'; put(s, from[i], (i - (shots.length - 1) / 2) * 4); s.e.offsetWidth; s.e.style.transition = ''; } s.e.style.zIndex = i === main ? 5 : 6; put(s, r[i]); s.e.toggleAttribute('aria-current', i === main); }); sheet.style.height = need + 'px'; }
   function show(o) {
-    if (cur) return; cur = o; const f = o.f, box = o.b.getBoundingClientRect(), d = app.dpr(); main = 0;
-    dlg.replaceChildren(); const say = el('div', 'say'), h = el('h2', f.name.length > 10 ? 'long' : '', f.name); h.id = 'open-name'; say.append(h, ...f.facts.map((t) => el('p', '', t)));
+    const had = cur; if (cur) { cur.b.setAttribute('aria-expanded', 'false'); } cur = o; const f = o.f; main = 0; sheet.hidden = false; sheet.style.setProperty('--c1', f.c1); sheet.style.setProperty('--fg', f.fg);
+    const from = [...o.cards.children].map((c) => c.getBoundingClientRect()); o.b.setAttribute('aria-expanded', 'true'); o.fan(false); box = el('div', 'in'); const say = el('div', 'say'), h = el('h3', '', f.name); h.tabIndex = -1; say.append(h, ...f.facts.map((t) => el('p', '', t)));
     if (f.links.length) { const l = el('div', 'links'); f.links.forEach(([t, u]) => { const a = el('a', '', t); a.href = u; a.target = '_blank'; a.rel = 'noopener'; l.append(a); }); say.append(l); }
     const x = el('button', 'close', 'Close'); x.type = 'button'; x.onclick = hide;
-    shots = f.pics.map(([src, alt], j) => { const e = el('button', 'shot'); e.type = 'button'; const im = new Image(); im.src = P + src + '.webp'; im.alt = ''; const cv = el('canvas'); e.append(im, cv); const s = { e, alt, rot: 0, print: null, im, cv }; e.onclick = () => { if (main === j) return; main = j; arrange(); s.print?.draw(0); s.print?.to(1, 620, .5, .5, 60); }; return s; });
-    dlg.append(say, x, ...shots.map((s) => s.e));
-    const from = [...o.cards.children].map((c) => { const b = c.getBoundingClientRect(); return [b.left, b.top, b.width, b.height]; }), rots = shots.map((_, j) => (j - (shots.length - 1) / 2) * 4);
-    dlg.showModal(); document.documentElement.style.overflow = 'hidden'; const origin = [(box.left + box.width / 2) * d, (box.top + box.height * .8) * d];
-    if (!STILL) { work.classList.add('away'); app.overlay(origin); app.ring(...origin, .8); [...say.children].forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(28px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 220 + i * 50, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' })); }
-    shots.forEach((s, j) => { s.rot = rots[j]; }); arrange(STILL ? null : from); shots.forEach((s, j) => { s.im.decode().then(() => { if (cur !== o) return; s.print = printer(s.cv, s.im, f.ink, () => Math.max(6, innerWidth / 200)); if (STILL) s.print.draw(1); else { s.print.draw(j === main ? 0 : 1); if (j === main) s.print.to(1, 900, .5, .6, 420); } }); });
-    x.focus({ preventScroll: true });
+    shots = f.pics.map(([src, alt], j) => { const e = el('button', 'shot'); e.type = 'button'; e.setAttribute('aria-label', alt); const im = new Image(); im.src = P + src + '.webp'; im.alt = ''; const cv = el('canvas'); cv.setAttribute('aria-hidden', 'true'); e.append(im, cv); const s = { e, im, cv, print: null }; e.onclick = () => { if (main === j) return; main = j; arrange(); s.print?.draw(0); s.print?.to(1, 620, .5, .5, 60); }; return s; });
+    box.append(say, x, ...shots.map((s) => s.e)); sheet.replaceChildren(box); const o0 = sheet.getBoundingClientRect(); arrange(STILL || had ? null : from.map((b) => [b.left, b.top - o0.top, b.width, b.height]));
+    shots.forEach((s, j) => s.im.decode().then(() => { if (cur !== o) return; s.print = printer(s.cv, s.im, f.c1 === '#F5A623' ? '#0A0A0A' : f.ink, () => Math.max(6, innerWidth / 220)); if (STILL) return s.print.draw(1); s.print.draw(j === main ? 0 : 1); if (j === main) s.print.to(1, 850, .5, .6, 320); }));
+    if (!STILL) [...say.children].forEach((c, i) => c.animate([{ opacity: 0, transform: 'translateY(26px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 140 + i * 45, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'backwards' }));
+    h.focus({ preventScroll: true }); const t = o0.top + scrollY - (small() ? 130 : innerHeight * .3); scrollTo({ top: Math.max(scrollY, t), behavior: STILL ? 'instant' : 'smooth' });
   }
-  function hide() {
-    if (!cur) return; const o = cur, d = app.dpr(); document.documentElement.style.overflow = '';
-    const done = () => { dlg.close(); dlg.replaceChildren(); cur = null; o.fan(false); o.b.focus({ preventScroll: true }); };
-    if (STILL) return done();
-    app.close([innerWidth / 2 * d, innerHeight * d]); work.classList.remove('away'); dlg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: 'forwards' }).onfinish = (e) => { done(); e.target.cancel(); };
-  }
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); hide(); }); addEventListener('resize', () => { if (cur) { shots.forEach((s) => { s.w = 0; }); arrange(); } });
-  return {
-    ready,
-    composite(W, H) { // the four front pictures as one tone map, so the field prints them before the folders rise around them
-      const q = Math.min(1, 1280 / W), c = document.createElement('canvas'); c.width = W * q; c.height = H * q; const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); const k = q * app.dpr();
-      list.forEach((o) => { const card = o.cards.firstElementChild, im = card.querySelector('img'), b = card.getBoundingClientRect(); if (!im) { x.fillStyle = '#999'; x.fillRect(b.left * k, b.top * k, b.width * k, b.height * k); return; } const s = Math.max(b.width / im.naturalWidth, b.height / im.naturalHeight); x.save(); x.beginPath(); x.rect(b.left * k, b.top * k, b.width * k, b.height * k); x.clip(); x.filter = 'contrast(1.5)'; x.drawImage(im, (b.left + (b.width - im.naturalWidth * s) / 2) * k, b.top * k, im.naturalWidth * s * k, im.naturalHeight * s * k); x.restore(); });
-      return c;
-    },
-  };
+  function hide() { if (!cur) return; const o = cur; cur = null; o.b.setAttribute('aria-expanded', 'false'); sheet.style.height = '0px'; o.b.focus({ preventScroll: true }); o.fan(false); const end = () => { if (!cur) { sheet.hidden = true; sheet.replaceChildren(); shots = []; } }; STILL ? end() : setTimeout(end, 620); }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && cur) hide(); }); addEventListener('resize', () => { if (cur) { shots.forEach((s) => { s.w = 0; }); arrange(); } });
 }

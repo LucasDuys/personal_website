@@ -2,9 +2,9 @@
 // The filter is exact at any size, so lines never shimmer: when they get finer than a pixel they become an even tone.
 export const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform vec2 R; uniform float D; uniform sampler2D wave; uniform float veil;
+uniform vec2 R, C; uniform float D, Y0; uniform vec4 W0; uniform sampler2D wave; // R: window, C: canvas, Y0: where the canvas lies in the page. All places are places in the page. uniform float veil;
 #define PI 3.14159265
-vec2 px(){ return vec2(gl_FragCoord.x, R.y*D - gl_FragCoord.y)/D; }
+vec2 px(){ return vec2(gl_FragCoord.x, C.y*D - gl_FragCoord.y)/D + vec2(0., Y0); }
 float I(float x, float w){ float n = floor(x+.5); return n*w + clamp(x-n, -.5*w, .5*w); }
 // coverage of lines of width w (share of the spacing) centred on whole x; g = spacings per pixel
 float rule(float x, float w, float g){ g = max(g*1.15, 1e-4); return (I(x+.5*g, w) - I(x-.5*g, w))/g; }
@@ -19,22 +19,22 @@ vec4 cubic(sampler2D s, vec2 uv){ // b-spline from four taps
   vec2 a = w0+w1, b = w2+w3, p = (c - .5 + w1/a)/z, q = (c + 1.5 + w3/b)/z;
   return (texture(s,p)*a.x + texture(s,vec2(q.x,p.y))*b.x)*a.y + (texture(s,vec2(p.x,q.y))*a.x + texture(s,q)*b.x)*b.y;
 }
-float press(vec2 p){ return cubic(wave, vec2(p.x/R.x, 1.-p.y/R.y)).r; }
+float press(vec2 p){ return cubic(wave, vec2((p.x-W0.x)/W0.z, 1.-(p.y-W0.y)/W0.w)).r; }
 out vec4 o;
 // things come and go the way ink does: through the rules of the plate, 120 to a screen
 void lay(vec4 c){ o = veil >= 1. ? c : c*rule(px().y/R.y*120., veil, 120./R.y/D); }
 `;
 export const VERT = `#version 300 es
-uniform vec2 R; uniform vec4 rect;
-void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 p = rect.xy + c*rect.zw; gl_Position = vec4(p.x/R.x*2.-1., 1.-p.y/R.y*2., 0., 1.); }`;
+uniform vec2 C; uniform float Y0; uniform vec4 rect;
+void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 p = rect.xy + c*rect.zw; gl_Position = vec4(p.x/C.x*2.-1., 1.-(p.y-Y0)/C.y*2., 0., 1.); }`;
 
 // A person, drawn only with lines. A = dark, B = light; whatever the ink, the picture stays positive.
 export const ENGRAVE = `
 uniform sampler2D tone, edge, form, hair; uniform vec4 box, crop; uniform float glow, back, expo; uniform vec3 A, B, lamp;
-uniform float up, fold, photo, rows, rise, flat0, flat1, hf, paper; uniform float top; uniform vec4 keep; // keep: rules run out before the words (left, taper) and round the edge of the area (right, taper)
+uniform float up, fold, photo, rows, rise, flat0, flat1, hf, paper; uniform float top; uniform vec2 foot; uniform vec4 keep; // keep: rules run out before the words (left, taper) and round the edge of the area (right, taper)
 uniform vec2 focus;
 void main(){
-  vec2 p = px(), uv = (p - box.xy)/box.zw; float s = box.w/1000.;
+  float rowsEnd; vec2 p = px(), uv = (p - box.xy)/box.zw; float s = box.w/1000.;
   float near = length((p - focus)/R.y), e = rise*rise*(3.-2.*rise), a = ss(0., 1., rise*1.9 - near*.62 - .12*sin(p.x*.004+1.));
   vec2 F = cubic(form, clamp(uv, 0., 1.)).rg; vec4 E = vec4(0);
   vec2 eu = clamp(uv, vec2(.002), vec2(.998)); float dm = (cubic(edge, vec2(eu.x*.5, eu.y)).r - .5)*40.*box.w/1056., dh = (cubic(edge, vec2(eu.x*.5+.5, eu.y)).r - .5)*40.*box.w/1056.;
@@ -56,6 +56,7 @@ void main(){
   // two sets of rules: the full set only comes in where he is
   float inn = m*a, lineNo = floor(p.y/R.y*rows*.5+.5), h0 = hash(lineNo), run = ss(keep.x, keep.x + keep.y, p.x - h0*keep.y*1.1)*(1.-ss(keep.z - keep.w, keep.z, p.x + h0*keep.w*.8))*ss(top, top + R.y*.05, p.y + h0*R.y*.02);
   // the rules of the ground run out in points before they reach the words
+  float end = 1. - ss(foot.x - foot.y, foot.x, p.y + h0*foot.y*.35 + pow(abs(p.x-focus.x)/R.x*2.2, 2.)*foot.y*.9); run *= end; v *= end; vh *= end; rowsEnd = end;
   float we = mix(flat0*run, v, inn), wo = mix(flat1*run, v, inn);
   float L = rule(ph*.5, we*.5, g*.5) + rule(ph*.5+.5, wo*.5, g*.5);
   // cross-hatching cuts the darks a second time
@@ -77,24 +78,23 @@ void main(){
 
 // The finger on the relief: a small wave equation, r = height, g = speed
 export const WAVE = `
-uniform sampler2D prev; uniform vec2 a, b; uniform float force, damp;
-void main(){ ivec2 c = ivec2(gl_FragCoord.xy), z = textureSize(prev, 0)-1; vec4 v = texelFetch(prev, c, 0);
+uniform sampler2D prev; uniform vec2 a, b; uniform float force, damp; uniform int shift;
+void main(){ ivec2 c = ivec2(gl_FragCoord.xy), z = textureSize(prev, 0)-1; c.y -= shift; if (c.y < 0 || c.y > z.y) { o = vec4(0); return; } vec4 v = texelFetch(prev, c, 0);
   float s = texelFetch(prev, clamp(c+ivec2(1,0),ivec2(0),z),0).r + texelFetch(prev, clamp(c-ivec2(1,0),ivec2(0),z),0).r + texelFetch(prev, clamp(c+ivec2(0,1),ivec2(0),z),0).r + texelFetch(prev, clamp(c-ivec2(0,1),ivec2(0),z),0).r;
-  float q = v.g + (s*.25 - v.r)*.9; q *= damp; vec2 p = gl_FragCoord.xy/vec2(z+1)*R, pa = p-a, ba = b-a; float h = clamp(dot(pa,ba)/(dot(ba,ba)+1e-4),0.,1.), d = length(pa-ba*h)/(R.y*.05);
+  float q = v.g + (s*.25 - v.r)*.9; q *= damp; vec2 p = vec2(W0.x, W0.y) + vec2(gl_FragCoord.x/float(z.x+1), 1.-gl_FragCoord.y/float(z.y+1))*W0.zw, pa = p-a, ba = b-a; float h = clamp(dot(pa,ba)/(dot(ba,ba)+1e-4),0.,1.), d = length(pa-ba*h)/(R.y*.05);
   q += force*exp(-d*d); o = vec4((v.r + q)*.997, q, 0, 1); }`;
 
-// The ground takes a new colour the way ink does, through its lines
+// The ground of the page: where a chapter ends its colour goes over into the next one through swelling rules
 export const GROUND = `
-uniform vec3 A, B; uniform float q, rows, down;
-void main(){ vec2 p = px(); float y = p.y/R.y, f = clamp(q*1.7 - .7*mix(1.-y, y, down), 0., 1.); o = vec4(mix(A, B, rule(y*rows, f*f*(3.-2.*f), rows/R.y/D)), 1.); }`;
+uniform vec3 A, B, N; uniform vec2 edge; uniform float band, pitch;
+void main(){ vec2 p = px(); float w = press(p)*1.6, ph = p.y/pitch - w, g = 1./pitch/D; vec2 t = clamp((p.y - edge + band*.8)/band, 0., 1.); t = t*t*(3.-2.*t); o = vec4(mix(mix(A, B, rule(ph, t.x, g)), N, rule(ph, t.y, g)), 1.); }`;
 
-// Guilloche: epitrochoids, worked out point by point, k turned copies of one curve
-export const GUILLOCHE_V = `#version 300 es
-uniform vec2 R, at; uniform float D, size, lobes, depth, turn, copies, weight; out float side;
-vec2 curve(float t, float k){ float d = depth*(.55 + .45*k/copies), a = turn + k*6.2831853/(lobes*copies); vec2 c = vec2((1.+1./lobes)*cos(t) - d*cos((lobes+1.)*t), (1.+1./lobes)*sin(t) - d*sin((lobes+1.)*t)); return mat2(cos(a), sin(a), -sin(a), cos(a))*c; }
-void main(){ float t = float(gl_VertexID >> 1)/1599.*6.2831853, k = float(gl_InstanceID); vec2 c = curve(t, k), n = curve(t+.0008, k) - c; n = normalize(vec2(-n.y, n.x));
-  side = (gl_VertexID & 1) == 0 ? -1. : 1.; float w = weight*.5 + 1./D; side *= w; vec2 p = at + c*size + n*side; gl_Position = vec4(p.x/R.x*2.-1., 1.-p.y/R.y*2., 0., 1.); }`;
-export const GUILLOCHE = `in float side; uniform vec4 ink; uniform float weight, left; void main(){ float a = ss(left, left + R.x*.10, px().x)* sat((weight*.5 - abs(side))*D + .5)*min(1., weight*D)*ink.a; o = vec4(ink.rgb*a, a); }`;
+// The thread: a few rules of the first plate that leave it and run through the whole page, round every plate, to the last one
+export const THREAD_V = `#version 300 es
+layout(location=0) in vec4 a; layout(location=1) in vec2 b; uniform vec2 C; uniform float D, Y0, weight; uniform vec4 W0; uniform sampler2D wave; out float side, len; out vec2 pos;
+void main(){ vec2 p = a.xy; float w = textureLod(wave, vec2((p.x-W0.x)/W0.z, 1.-(p.y-W0.y)/W0.w), 0.).r; side = b.x*(weight*.5 + 1./D); len = b.y; p += a.zw*side + a.zw*w*weight*9.; pos = p; gl_Position = vec4(p.x/C.x*2.-1., 1.-(p.y-Y0)/C.y*2., 0., 1.); }`;
+export const THREAD = `in float side, len; in vec2 pos; uniform vec3 A, B; uniform vec2 edge; uniform float weight, grown, tip;
+void main(){ float k = sat((grown - len)/tip), w = weight*mix(.2, 1., k), a = sat((w*.5 - abs(side))*D + .5)*min(1., w*D)*step(len, grown); float light = step(edge.x, pos.y)*(1.-step(edge.y, pos.y)); o = vec4(mix(A, B, light)*a, a); }`;
 
 const SHEET = `
 float boxShade(vec2 p, vec4 b, float s){ vec2 a = (p - b.xy)/s, c = (b.xy + b.zw - p)/s; vec2 q = 1./(1.+exp(-a*2.2)) - 1./(1.+exp(c*2.2)); return max(0., q.x)*max(0., q.y); }
@@ -135,10 +135,10 @@ void main(){ vec2 d = (px() - at)/rad; d.y = -d.y; float cx = cos(spin.x), sx = 
 
 // One line becomes five hundred
 export const FAN = `
-uniform float front, span, u, x0, x1, mid; uniform vec3 ink;
-void main(){ vec2 p = px(); float wv = press(p)*3.4*u, W = x1 - x0, x = (p.x - x0)/W, H = R.y*span; p.y += wv*ss(.1, .5, x);
-  float b[5] = float[5](.07, .31, .51, .68, .82), n[5] = float[5](1., 5., 25., 100., 500.), t[5] = float[5](7., 4.6, 3.4, 2.4, 1.45);
-  float cov = 0., dy = p.y - mid*R.y, y = dy/H + .5;
+uniform float front, high, u, x0, x1, mid; uniform vec3 ink;
+void main(){ vec2 p = px(); float wv = press(p)*3.4*u, W = x1 - x0, x = (p.x - x0)/W, H = high; p.y += wv*ss(.1, .5, x);
+  float b[5] = float[5](.07, .31, .51, .68, .82), n[5] = float[5](1., 5., 25., 100., 500.), t[5] = float[5](3., 2.8, 2.4, 2., 1.15);
+  float cov = 0., dy = p.y - mid, y = dy/H + .5;
   if (x < b[0]) cov = sat((t[0]*.5*u - abs(dy))*D + .5)*step(0., x);
   else for (int k = 1; k < 5; k++) if (x < b[k] || k == 4) { float s = clamp((x-b[k-1])/(b[k]-b[k-1]), 0., 1.), e = max(1e-4, s*s*s*(s*(s*6.-15.)+10.)), de = 30.*s*s*(s-1.)*(s-1.)/((b[k]-b[k-1])*W), N0 = n[k-1], m = n[k]/N0;
     float c = clamp(floor(y*N0), 0., N0-1.), q0 = y*N0 - c - .5, q = q0/e, ph = q*m, g = length(vec2(ph*de/e, N0*m/H/e)), th = mix(t[k-1], t[k], ss(0., .4, s))*u;

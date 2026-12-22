@@ -29,18 +29,18 @@ async function boot() {
   const views = [
     view('hero', { set: [...crowdSet, ground.stage, man.g, name.root, ...light.list], wave: true,
       fit(v) { const tall = v.w < v.h, h = $('.hero h1'), f = parseFloat(getComputedStyle(h).fontSize), k = f / SIGN.px, H = v.canvas.getBoundingClientRect(), r = h.getBoundingClientRect(), base = r.top - H.top + r.height / 2 + f * 0.345, x = r.left - H.left - SIGN.x * k; v.tall = tall;
-        v.eye = tall ? [-0.30, 2.25, 6.0] : [-1.22, 2.25, 4.85]; v.cam.fov = tall ? 34 : 30; const edge = -Math.atan((v.eye[1] - 1.2) / (v.eye[2] - LEDGE)), off = Math.atan((0.5 - (base + f * 0.022) / v.h) * 2 * Math.tan(v.cam.fov * Math.PI / 360)); v.pitch = Math.tan(edge - off); // the edge of the stage runs right under his name
+        v.eye = tall ? [-0.30, 2.25, 6.0] : [-1.42, 2.25, 4.85]; v.cam.fov = tall ? 34 : 30; const edge = -Math.atan((v.eye[1] - 1.2) / (v.eye[2] - LEDGE)), off = Math.atan((0.5 - (base + f * 0.022) / v.h) * 2 * Math.tan(v.cam.fov * Math.PI / 360)); v.pitch = Math.tan(edge - off); // the edge of the stage runs right under his name
         v.look(v, 0, 0, 0); v.use(); const y = base - SIGN.y * k, a = onPlane(x, y, LEDGE), b = onPlane(x + SIGN.W * k, y, LEDGE); name.fit(a, b.x - a.x); },
       look(v, px, py, out) { const [x, y, z] = v.eye; aim(v.cam, x + px * 0.09, y - py * 0.03 + out * 0.25, z - out * 0.5, x + px * 0.03, y + v.pitch * 14.85 + out * 0.2, z - 14.85); },
       tick(v, dt) { const t = v.t, a = t - 0.15; U.uOn.value = clamp((t - 0.05) / 1.3); U.uOff.value = 0; U.uTwo.value = 0; U.uAmb.value = 1; U.uSign.value = clamp(a / 0.05) * (a < 0.75 ? (Math.sin(a * 61) * Math.sin(a * 23) > -0.12 ? 0.9 : 0.12) : 1); light.tick(t, U.uOn.value); man.u.uBr.value = Math.sin(t * 1.35); ground.u.uMan.value = 1; } }),
     view('two', { set: crowdSet, wave: true, vig: 0.8,
-      fit(v) { v.cam.fov = 30; }, look(v, px, py, out) { aim(v.cam, 6 + px * 0.8, 9.2 - py * 0.4, -30 + out * 3, 9.2, 5.6, -109); },
+      fit(v) { v.cam.fov = 27; }, look(v, px, py, out) { aim(v.cam, 5 + px * 0.8, 8.8 - py * 0.4, -44 + out * 3, 8.8, 8.6, -109); },
       tick(v) { const t = v.t, k = ss(0.5, 2.0, t); U.uOn.value = 1; U.uOff.value = k; U.uTwo.value = ss(0.5, 1.2, t); U.uAmb.value = 1; U.uSign.value = 0; } }),
     view('seventy', { set: [...cols.all, ground.hall], vig: 0.7,
-      fit(v) { v.cam.fov = 26; }, look(v, px, py) { aim(v.cam, 3.5 + px * 1.4, 5.0 - py * 0.6, -24, 0.4, 4.9, -58); },
+      fit(v) { v.cam.fov = 26; }, look(v, px, py) { aim(v.cam, 3.2 + px * 1.4, 5.0 - py * 0.6, -21.5, 0.75, 5.3, -58); },
       tick(v) { U.uOn.value = 0; U.uAmb.value = 0.5; cols.k.uGrow.value = clamp(v.t / 1.5); cols.k.uSq.value = 1; } }),
     view('x500', { set: [pic.lines, pic.dots], vig: 0.7,
-      fit(v) { v.cam.fov = 26; }, look(v, px, py) { aim(v.cam, 4 + px * 1.6, 9.4 - py * 0.8, -17, -0.4, 6.7, -58); },
+      fit(v) { v.cam.fov = 26; }, look(v, px, py) { aim(v.cam, 2.2 + px * 1.6, 9.0 - py * 0.8, -21, -2.7, 7.0, -58); },
       tick(v) { U.uOn.value = 0; pic.u.uShow.value = 0; pic.lu.uK.value = clamp(v.t / 0.3); pic.lu.uHead.value = ss(0, 1, clamp((v.t - 0.25) / 1.7)) * 1.12; } }),
     view('talk', { set: [pic.m], vig: 0, once: true, start: 0.1, fig: $('.about figure'),
       fit(v) { const img = $('img', v.fig); v.cam.fov = 2 * Math.atan(PIC.h * v.h / img.offsetHeight / 2 / 30) * 180 / Math.PI; v.off = [((img.offsetLeft + img.offsetWidth / 2) - (v.canvas.offsetLeft + v.w / 2)) / img.offsetWidth * PIC.w, ((v.canvas.offsetTop + v.h / 2) - (img.offsetTop + img.offsetHeight / 2)) / img.offsetHeight * PIC.h]; },

@@ -15,9 +15,9 @@ const load = async (src) => { const i = new Image(); i.src = src; await i.decode
 const on = [WHITE, MARIGOLD], off = [COBALT, MARIGOLD];
 const P = press && {
   him: press.print($('#p-him'), { ink: on, mode: 2, src: ['img/back-relief.webp', 'img/back-room.webp'], ms: 1300, eager: true }),
-  ten: press.print($('#p-ten'), { ink: on, ms: 1700, flight: .02 }),
-  seventy: press.print($('#p-seventy'), { ink: on, ms: 1300, flight: .05 }),
-  five: press.print($('#p-five'), { ink: on, ms: 2000, flight: .03 }),
+  ten: press.print($('#p-ten'), { ink: on, ms: 1250, flight: .02 }),
+  seventy: press.print($('#p-seventy'), { ink: on, ms: 1000, flight: .04 }),
+  five: press.print($('#p-five'), { ink: on, ms: 1700, flight: .03 }),
   edge: press.print($('#p-edge'), { ink: on, ms: 900 }),
   talk: press.print($('#p-talk'), { ink: off, mode: 1, invert: true, src: ['img/talk-tone.webp', PH + 'talk.webp'], ms: 1200 }),
   opt: press.print($('#p-opt'), { ink: off, mode: 1, ms: 700 }),
@@ -58,12 +58,12 @@ function layout() {
   for (const k in P) { const p = P[k], c = p.canvas; p.size(c.clientWidth, c.clientHeight, dpr, k === 'edge' ? Math.max(8, VW / 118) : pitch); }
   { const p = P.him, k = (phone ? Math.min(p.H * .62, p.W * 1.5) : p.H * .86) / 505; p.rect = [p.W * (phone ? .5 : .595) - 761 * k, p.H - 690 * k, 1102 * k, 713 * k]; const mask = typeMask(p.canvas, $$('#now [data-type]'), Math.max(8, VW * .0055)), to = p.cells(mask); p.dots(to, to.map((t) => [t[0], t[1], p.pitch * .34, 0])); p.origin = [p.W * .6, p.H * .4]; p.home = [p.rect[0] + p.rect[2] * .69, p.rect[1] + p.rect[3] * .5]; }
   { const p = P.ten, s = sheet10k(p.W, p.H, [5, 3], phone ? [.5, .5] : [.655, .5], 2); s.list.push([s.at[0] - s.g * 1.2, s.at[1], s.g * 1.12, 1], [s.at[0] + s.g * 1.2, s.at[1], s.g * 1.12, 1]); p.dots(s.list, s.list.map((t) => [t[0], 1, s.g * .12, t[3]])); p.origin = [p.W * .5, 0]; p.count = s.list.length; }
-  { const p = P.seventy, cols = phone ? 10 : 10, rows = 70 / cols, gx = p.W / cols, gy = p.H / rows, big = Math.min(gx, gy) * .49, to = []; for (let i = 0; i < 70; i++) to.push([big + (p.W - big * 2) * (i % cols) / (cols - 1), big + (p.H - big * 2) * Math.floor(i / cols) / (rows - 1), big * Math.pow(1 - i / 69 * .88, .8), i === 1 ? 1 : 0]); p.dots(to, to.map((t) => [t[0], 2, 2, t[3]])); p.origin = [0, 0]; }
+  { const p = P.seventy, cols = phone ? 10 : 14, rows = 70 / cols, gx = p.W / cols, gy = p.H / rows, big = Math.min(gx, gy) * .49, to = []; for (let i = 0; i < 70; i++) to.push([big + (p.W - big * 2) * (i % cols) / (cols - 1), big + (p.H - big * 2) * Math.floor(i / cols) / (rows - 1), big * Math.pow(1 - i / 69 * .88, .8), i === 1 ? 1 : 0]); p.dots(to, to.map((t) => [t[0], 2, 2, t[3]])); p.origin = [0, 0]; }
   { const p = P.five, s = sheet10k(p.W, p.H, [5, 4], [0, 0], 20), few = []; for (let y = 0; y < 4; y++) for (let x = 0; x < 5; x++) few.push([s.at[0] + (x - 2) * s.g, s.at[1] + (y - 1.5) * s.g, s.g * .46, 1]); p.dots([...s.list, ...few], [...s.list.map((t) => { const f = few[Math.min(3, Math.floor(t[1] / p.H * 4)) * 5 + Math.min(4, Math.floor(t[0] / p.W * 5))]; return [f[0], f[1], f[2], 1]; }), ...few]); p.origin = s.at; p.count = s.list.length + 20; }
   { const p = P.edge, g = p.pitch, rows = Math.ceil(p.H / g) + 1, cols = Math.ceil(p.W / g) + 2, to = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) to.push([(c - .5 + (r % 2) * .5) * g, p.H - (rows - 1 - r) * g + g * .1, g * .74 * Math.pow(r / (rows - 1), .8), 0]); p.dots(to, to.map((t) => [t[0], t[1], 0, 0])); p.origin = [p.W * .5, p.H]; }
   { const p = P.talk; if (p.ratio) { const h = Math.max(p.H, p.W / p.ratio) * 1.02, w = h * p.ratio; p.rect = [(p.W - w) * .5, (p.H - h) * .3, w, h]; } const to = p.cells(null, -2); p.dots(to, to.map((t) => [t[0], t[1], 0, 0])); p.origin = [p.W * .5, p.H * .5]; }
   for (const [k, sel, g] of [['opt', '#opt', 'opt'], ['tab', '.keys .key', 'tab']]) { const p = P[k], o = p.canvas.getBoundingClientRect(), t = keyTone($$(sel).map((e) => { const b = e.getBoundingClientRect(); return [(b.left - o.left) * dpr, (b.top - o.top) * dpr, b.width * dpr, b.height * dpr]; }), g); if (p.tone) press.gl.deleteTexture(p.tone); Object.assign(p, t); const to = p.cells(null, -2); p.dots(to, to.map((c) => [c[0], c[1], 0, 0])); p.origin = [0, p.H]; }
-  { const p = P.me, k = p.H * (phone ? .95 : .94) / 752; p.rect = [p.W * (phone ? .5 : .56) - 366 * k, p.H - 797 * k, 800 * k, 800 * k]; const to = p.cells(phone ? null : (x) => x < 0); p.dots(to, to.map((t) => [t[0], t[1], 0, 0])); p.origin = [p.W * .6, p.H * .4]; p.home = [p.rect[0] + p.rect[2] * .46, p.rect[1] + p.rect[3] * .4]; }
+  { const p = P.me, k = p.H * (phone ? .95 : .94) / 752; p.rect = [p.W * (phone ? .5 : .77) - 366 * k, p.H - 797 * k, 800 * k, 800 * k]; const to = p.cells(typeMask(p.canvas, $$('#contact [data-type]'), Math.max(8, VW * .0055))); p.dots(to, to.map((t) => [t[0], t[1], 0, 0])); p.origin = [p.W * .76, p.H * .4]; p.home = [p.rect[0] + p.rect[2] * .46, p.rect[1] + p.rect[3] * .4]; }
   for (const p of LIST) p.dirty = true;
 }
 

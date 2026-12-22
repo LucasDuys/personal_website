@@ -2,15 +2,15 @@ import { HEAD, VERT } from './shaders.js';
 // The little WebGL needed here: programs with named uniforms, textures, one quad.
 export function makeGL(canvas) {
   const gl = canvas.getContext('webgl2', { alpha: false, antialias: false, powerPreference: 'high-performance', preserveDrawingBuffer: false }); if (!gl) return null;
-  gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.bindVertexArray(gl.createVertexArray());
-  const view = { w: 1, h: 1, d: 1, t: 0 };
+  gl.getExtension('EXT_color_buffer_float') || gl.getExtension('EXT_color_buffer_half_float'); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); 
+  const view = { w: 1, h: 1, d: 1, C: [1, 1], y0: 0 };
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const program = (frag, vert = VERT) => {
     const p = gl.createProgram(), f = sh(gl.FRAGMENT_SHADER, HEAD + frag), v = sh(gl.VERTEX_SHADER, vert); gl.attachShader(p, v); gl.attachShader(p, f); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getShaderInfoLog(f) + gl.getShaderInfoLog(v) + gl.getProgramInfoLog(p));
     const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name.replace('[0]', '')] = { at: gl.getUniformLocation(p, a.name), type: a.type }; }
     return (vals, { mode = gl.TRIANGLE_STRIP, count = 4, instances = 0 } = {}) => {
-      gl.useProgram(p); let unit = 0; const all = { R: [view.w, view.h], D: view.d, T: view.t, rect: [0, 0, view.w, view.h], ...vals };
+      gl.useProgram(p); let unit = 0; const all = { R: [view.w, view.h], C: view.C, Y0: view.y0, D: view.d, rect: [0, view.y0, ...view.C], ...vals };
       for (const k in u) { const { at, type } = u[k], x = all[k]; if (x === undefined) throw new Error('uniform ' + k);
         if (type === gl.SAMPLER_2D) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, x); gl.uniform1i(at, unit++); }
         else if (type === gl.FLOAT) x.length ? gl.uniform1fv(at, x) : gl.uniform1f(at, x); else if (type === gl.FLOAT_VEC2) gl.uniform2fv(at, x); else if (type === gl.FLOAT_VEC3) gl.uniform3fv(at, x); else if (type === gl.FLOAT_VEC4) gl.uniform4fv(at, x); else gl.uniform1i(at, x); }

@@ -56,6 +56,7 @@ nav a { display: block; padding: .5em .6em; margin-top: -1.2em; text-decoration:
 @media (max-width: 759px) {
   .ink { left: 5.5vw; top: 6.5vh; width: 89vw } h1, h2, h3 { font-size: 16.4vw } .ink > p, .ink div p { font-size: clamp(17px, 4.7vw, 21px); line-height: 1.3; max-width: none } .ink p + p { margin-top: .6em } .ink .row { margin-top: 1em }
   nav { top: auto; bottom: 0; left: 0; width: 100%; height: calc(56px + env(safe-area-inset-bottom)); background: #fff; border-top: 2px solid #ececea; perspective: none } nav ol { display: flex; justify-content: space-around; height: 56px; align-items: center; transform: none } nav li { position: static; transform: none !important } nav a { margin: 0; padding: 12px 14px }
+  #cape .ink p { max-width: 57vw } .row .btn { flex-basis: 100%; max-width: 11em; text-align: center } .fold b { font-size: 3.5em; left: .45em; bottom: 1.15em } .fold i { font-size: 2.9em; left: .55em; bottom: .4em } .fold s { transform-origin: 100% 100%; scale: 1.35 }
   .face > * { font-size: 2.35em } .ask { font-size: 3.7em } #side-b { padding: 2.6em 3em } .face { padding: 1.8em 2em 2em }
 }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01s !important; transition-delay: 0s !important; animation-duration: .01s !important } }

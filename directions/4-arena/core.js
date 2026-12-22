@@ -13,7 +13,7 @@ export const U = {
 };
 export const GL = /* glsl */`
 uniform float uT, uPx, uOn, uOff, uAmb, uSign, uTwo, uPtrA; uniform vec3 uPtr; uniform vec4 uRip[8];
-const vec3 MID = vec3(.0070,.0110,.0452), SAF = vec3(.888,.440,.030), POW = vec3(.521,.694,.855), COB = vec3(.018,.080,.400), FOG = vec3(.0022,.0036,.0125);
+const vec3 MID = vec3(.0070,.0110,.0452), SAF = vec3(.888,.440,.030), POW = vec3(.521,.694,.855), COB = vec3(.018,.080,.400), FOG = vec3(.0020,.0036,.0125);
 vec3 fogged(vec3 c, float d){ return mix(FOG, c, exp(-pow(max(d,0.)*.0062, 1.7))); }
 float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }
 float hash1(float n){ return fract(sin(n*12.9898)*43758.5453); }
@@ -30,7 +30,7 @@ let renderer, post, postScene, postCam, cam, VW = 1, VH = 1;
 export function start() {
   renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.setPixelRatio(1);
-  scene.background = new THREE.Color().setRGB(0.00121, 0.00182, 0.00402);
+  scene.background = new THREE.Color().setRGB(0.00152, 0.00273, 0.00913);
   post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, r: { value: new THREE.Vector2() }, uT: U.uT, uBloom: { value: 1 }, uVig: { value: 1 } },
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: /* glsl */`

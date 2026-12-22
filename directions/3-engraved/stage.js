@@ -1,9 +1,7 @@
 import { makeGL, image, halves } from './gl.js'; import * as S from './shaders.js';
-// One plate behind everything. T is how far the visitor is, in screens. Everything here is drawn from T, the light and the finger.
-const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255), C = { ox: hex('#2A0203'), navy: hex('#01101F'), ultra: hex('#14107A'), sage: hex('#B9C4B6'), bone: hex('#ECE8DF'), seal: hex('#D6301F'), mid: hex('#51606C') };
-export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = (T, a, b) => clamp((T - a) / (b - a)), io = (x) => x * x * (3 - 2 * x), io3 = (x) => x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2, out = (x) => 1 - (1 - x) ** 4, mix = (a, b, k) => a + (b - a) * k;
-// three grounds: oxblood for his story, sage for Recall, navy for work and contact
-const GROUNDS = [[4.5, 4.78, C.ox, C.sage], [6.52, 6.8, C.sage, C.navy]];
+// The plate lies in the page behind the words. It is a little taller than the window and moves along with the scroll, so what is drawn never slips against the text.
+const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255), C = { ox: hex('#2A0203'), navy: hex('#01101F'), sage: hex('#B9C4B6'), bone: hex('#ECE8DF'), seal: hex('#D6301F'), mid: hex('#51606C') };
+export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), seg = (T, a, b) => clamp((T - a) / (b - a)), io = (x) => x * x * (3 - 2 * x), mix = (a, b, k) => a + (b - a) * k;
 
 function reliefMap(G) { // the figure 2 between two branches, rounded like a struck coin
   const n = 640, c = new OffscreenCanvas(n, n), x = c.getContext('2d', { willReadFrequently: true }); x.fillStyle = '#fff'; x.textAlign = 'center'; x.font = `500 ${n * 0.66}px "Noto Serif Display"`; x.fillText('2', n * 0.5, n * 0.735);
@@ -16,61 +14,50 @@ function reliefMap(G) { // the figure 2 between two branches, rounded like a str
 }
 function glyphMap(G, w, h, draw) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; draw(x, w, h); return G.texture(c, { internal: G.gl.R8, format: G.gl.RED }); }
 
-const LOOK = { back: { up: -19, fold: 9, photo: 0.22, back: 0.45, expo: 1.14 }, talk: { up: -13, fold: 1.5, photo: 0.93, back: 0.8, expo: 1 }, portrait: { up: -14, fold: 2, photo: 0.8, back: 0.4, expo: 1 } };
+const LOOK = { back: { up: -19, fold: 9, photo: 0.22, back: 0.45, expo: 1.14 }, portrait: { up: -14, fold: 2, photo: 0.8, back: 0.4, expo: 1 } };
 export async function createStage(canvas) {
   const G = makeGL(canvas); if (!G) return null; const { gl, view } = G, A = 'assets/', P = '../_shared/photos/';
-  const run = { engrave: G.program(S.ENGRAVE), wave: G.program(S.WAVE), ground: G.program(S.GROUND), rose: G.program(S.GUILLOCHE, S.GUILLOCHE_V), marks: G.program(S.MARKS), medal: G.program(S.MEDAL), fan: G.program(S.FAN), print: G.program(S.PRINT), key: G.program(S.KEY) };
+  const run = { engrave: G.program(S.ENGRAVE), wave: G.program(S.WAVE), ground: G.program(S.GROUND), thread: G.program(S.THREAD, S.THREAD_V), marks: G.program(S.MARKS), medal: G.program(S.MEDAL), fan: G.program(S.FAN), print: G.program(S.PRINT), key: G.program(S.KEY) };
   const meta = await (await fetch(A + 'plates.json')).json(), plate = async (n) => { const m = meta[n], [tone, edge, hair, form] = await Promise.all([image(G, `${A}${n}-tone.webp`), image(G, `${A}${n}-sdf.webp`), image(G, `${A}${n}-hair.webp`, { mip: true }), halves(G, `${A}${n}.bin`, m.wl, m.hl)]); return { tone, edge, hair, form, m }; };
   const plates = { back: await plate('back') }, photos = {}; const photo = (n) => photos[n] ??= image(G, P + n + '.webp', { rgb: true, mip: true });
-  const later = Promise.all([plate('talk').then((p) => { plates.talk = p; }), plate('portrait').then((p) => { plates.portrait = p; }), Promise.resolve()]);
+  const later = Promise.all([photo('talk').then((t) => { photos.talkT = t; }), plate('portrait').then((p) => { plates.portrait = p; }), 0]);
   await document.fonts.load('500 40px "Noto Serif Display"', '2'); await document.fonts.load('600 40px "Hanken Grotesk"', 'option'); const relief = reliefMap(G);
   const keyFont = (s) => `600 ${s}px "Hanken Grotesk"`, optT = glyphMap(G, 380, 380, (x, w) => { x.lineWidth = 15; x.lineJoin = 'miter'; x.beginPath(); x.moveTo(w * 0.27, w * 0.27); x.lineTo(w * 0.41, w * 0.27); x.lineTo(w * 0.60, w * 0.56); x.lineTo(w * 0.73, w * 0.56); x.moveTo(w * 0.56, w * 0.27); x.lineTo(w * 0.73, w * 0.27); x.stroke(); x.font = keyFont(60); x.textAlign = 'center'; x.fillText('option', w / 2, w * 0.80); });
   const tabT = glyphMap(G, 620, 380, (x, w, h) => { x.lineWidth = 15; x.beginPath(); x.moveTo(w * 0.36, h * 0.40); x.lineTo(w * 0.60, h * 0.40); x.moveTo(w * 0.545, h * 0.27); x.lineTo(w * 0.61, h * 0.40); x.lineTo(w * 0.545, h * 0.53); x.moveTo(w * 0.645, h * 0.25); x.lineTo(w * 0.645, h * 0.55); x.stroke(); x.font = keyFont(60); x.textAlign = 'center'; x.fillText('tab', w / 2, h * 0.80); });
-  let waves = null, L = null;
+  let waves = null, over = 0, cell = 1, w0 = 0, verts = 0; const vao = gl.createVertexArray(), vbo = gl.createBuffer(), plain = gl.createVertexArray();
+  gl.bindVertexArray(vao); gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.enableVertexAttribArray(0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 16); gl.bindVertexArray(plain);
 
   function resize(w, h, dpr) {
-    const d = Math.min(dpr, 2, Math.sqrt(6e6 / (w * h))); Object.assign(view, { w, h, d: Math.round(w * d) / w }); canvas.width = Math.round(w * d); canvas.height = Math.round(h * d);
-    if (waves) waves.forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }); const k = Math.max(w, h) / 300; waves = [G.target(Math.round(w / k), Math.round(h / k)), G.target(Math.round(w / k), Math.round(h / k))];
-    const tall = w / h < 0.9, u = tall ? Math.min(w / 390, h / 780) : Math.min(w / 2560, h / 1440);
-    const fig = (n, H, cx, dy = 0) => { const m = meta[n], W = H * m.w / m.h; return [cx - W / 2, h - H + dy, W, H]; };
-    const left = tall ? -w : 1215 * u, cx = tall ? w * 0.5 : (left + w - 70 * u) / 2, cy = tall ? h * 0.675 : h * 0.5 + 48 * u, sh = tall ? [cx - 166 * u, cy - 232 * u, 332 * u, 464 * u] : [cx - 555 * u, cy - 572 * u, 1110 * u, 1144 * u], pad = tall ? 14 * u : 56 * u;
-    L = { tall, u, su: tall ? u * 1.7 : u, left, cx, cy, back: fig('back', h * (tall ? 0.665 : 0.955), cx + (tall ? 0 : 20 * u)), talk: fig('talk', h * (tall ? 0.86 : 1.26), cx - (tall ? 0 : 10) * u, h * (tall ? 0.18 : 0.33)), portrait: fig('portrait', h * (tall ? 0.72 : 1.2), cx + (tall ? 0 : 60 * u), h * (tall ? 0.10 : 0.275)),
-      keep: tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1], top: tall ? h * 0.30 : -h, grid: tall ? [80, 125] : [100, 100], pick: tall ? [44, 52] : [57, 40], medal: tall ? Math.min(w * 0.42, h * 0.28) : 560 * u, sheet: sh, area: [sh[0] + pad, sh[1] + pad, sh[2] - pad * 2, sh[3] - pad * 2], fan: tall ? [0, w, 0.52] : [left + 30 * u, w, 1136 / 1440 * u * 1440 / h] };
+    over = Math.round(w < 861 ? 200 : 150); const ch = h + over * 2, d = Math.min(dpr, 2, Math.sqrt(7e6 / (w * ch))); canvas.width = Math.round(w * d); canvas.height = Math.round(ch * d); Object.assign(view, { w, h, d: canvas.width / w, C: [w, canvas.height / (canvas.width / w)] }); canvas.style.width = w + 'px'; canvas.style.height = view.C[1] + 'px';
+    if (waves) waves.forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }); cell = Math.max(w, ch) / 300; const a = Math.ceil(w / cell), b = Math.ceil(ch / cell) + 1; waves = [G.target(a, b), G.target(a, b)];
   }
+  function thread(data) { gl.bindBuffer(gl.ARRAY_BUFFER, vbo); gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW); verts = data.length / 6; }
   const blend = (on) => { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); };
 
-  function render(s) { // s: T, time, rise0, drawn, open, strike, lamp, the finger (from, to, force), keys
-    const { T } = s, { w, h, d } = view, wv = { wave: waves[0].tex, veil: 1 }, u = L.u;
-    if (s.waving) { blend(false); for (let i = 0; i < s.steps; i++) { const [a, b] = waves; gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); run.wave({ prev: a.tex, a: [s.from[0], h - s.from[1]], b: [s.to[0], h - s.to[1]], force: s.force / s.steps, damp: 0.985, wave: a.tex, veil: 1 }); waves.reverse(); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); wv.wave = waves[0].tex; }
-    gl.viewport(0, 0, canvas.width, canvas.height); blend(false);
-    const engrave = (n, o) => { const p = plates[n], b = L[n]; run.engrave({ ...wv, tone: p.tone, edge: p.edge, form: p.form, hair: p.hair, box: b, crop: p.m.crop, lamp: s.lamp, focus: [b[0] + b[2] / 2, b[1] + b[3] * 0.4], paper: 0, rows: 280, flat0: 0.27, flat1: 0, keep: L.keep, top: L.top, hf: { back: 74, talk: 74, portrait: 82 }[n], ...LOOK[n], ...o }); };
-
-    if (T < 1.56 && plates.talk) { // 1. straight rules, him from behind, straight again, him talking
-      const a = s.rise0 * (1 - io(seg(T, 0.46, 0.62))), b = io(seg(T, 0.62, 0.82)) * (1 - io(seg(T, 1.2, 1.36))), k = L.keep; engrave(T < 0.62 ? 'back' : 'talk', { A: C.ox, B: C.bone, rise: T < 0.62 ? a : b, flat0: 0.27 * s.drawn * (1 - seg(T, 1.44, 1.54)), glow: 0.8, keep: L.tall ? k : [mix(-600 * u, k[0], io(s.open)), k[1], k[2], k[3]] });
-    } else if (T > 7.68 && plates.portrait) engrave('portrait', { A: C.navy, B: C.bone, rise: seg(s.face, 0.12, 1), flat0: 0.27 * io(seg(s.face, 0, 0.2)), glow: 0.8 * io(seg(s.face, 0, 0.3)) });
-    else {
-      let A = C.ox, B = C.ox, q = 0; for (const x of GROUNDS) if (T >= x[0]) { [, , A, B] = x; q = seg(T, x[0], x[1]); } run.ground({ ...wv, A, B, q, rows: 120, down: 0 });
-      blend(true); if (T > 1.5 && T < 6.6 && !(T > 3.4 && T < 4.6)) { const c = q > 0.5 ? B : A, light = c[1] > 0.5, ink = [...(light ? C.navy : C.bone), light ? 0.2 : 0.17], open = T < 4 ? Math.min(io(seg(T, 1.5, 1.75)), 1 - io(seg(T, 3.2, 3.4))) : Math.min(io(seg(T, 4.62, 4.8)), 1 - io(seg(T, 6.4, 6.6))); // the rosette stands behind the object only
-        for (const [z, lobes, depth, copies, dir] of [[0.52, 14, 0.066, 12, 1], [0.60, 18, 0.050, 12, -1]]) run.rose({ at: [L.cx, L.cy], size: z * (L.tall ? w * 0.95 : h * 0.98), lobes, depth: depth * (0.3 + 0.7 * open), turn: dir * (s.time * 0.012 + T * 0.22), copies, weight: Math.max(1 / d, L.su), left: L.left - w * 0.02, ink: [ink[0], ink[1], ink[2], ink[3] * open] }, { count: 3200, instances: copies }); }
-    }
-    blend(true); const flip = (r, k) => [r[0], L.cy + (r[1] - L.cy) * k, r[2], r[3] * k];
-    if (T > 1.36 && T < 2.5) { // 2. the rules swell into a sheet and are cut into ten thousand marks; two are struck in red
-      const k = Math.cos(Math.PI / 2 * io(seg(T, 2.24, 2.42))), v = seg(T, 1.36, 1.56); if (k > 0.004) run.marks({ ...wv, veil: v >= 1 ? 1 : 0.27 + 0.73 * io(v), sheet: flip(L.sheet, k), area: flip(L.area, k), grid: L.grid, pick: L.pick, strike: s.strike, u: L.su, thick: (L.tall ? 0.7 : 1.35) * u, paper: C.bone, ink: C.mid, seal: C.seal });
-    }
-    if (T > 2.4 && T < 3.5) { // 3. turned over it is a medal: seventy beads, the second one red
-      const a = io(seg(T, 2.4, 2.6)), z = io(seg(T, 3.2, 3.38)), r = L.medal, thin = seg(T, 3.34, 3.44);
-      run.medal({ ...wv, veil: 1 - seg(T, 3.44, 3.5), rect: [L.cx - r * 1.15, L.cy - r * 1.15, r * 2.3, r * 2.3], at: [L.cx, L.cy], th: mix(0.07, 0.006, thin), spin: [(a - 1) * 1.57 + z * 1.57 + s.tilt[1] * 0.3 * a * (1 - z), s.tilt[0] * 0.55 * a * (1 - z)], rad: r, N: L.tall ? 60 : 92, K: -4.6, relief, A: C.ox, B: C.bone, seal: C.seal, lamp: [s.lamp[0], s.lamp[1], 0.75] });
-    }
-    if (T > 3.38 && T < 4.66) { const f = seg(T, 3.38, 3.74); run.fan({ ...wv, veil: 1 - io(seg(T, 4.46, 4.62)), front: mix(L.tall ? 0.5 : 0.6, 1, seg(f, 0, 0.12)) * (f < 0.12 ? 0.75 : 0.45 + 0.55 * (1 - (1 - seg(f, 0.12, 1)) ** 1.6)), span: L.fan[2], mid: L.cy / h + (L.tall ? 0.015 : 0), u: L.tall ? L.u * 0.62 : L.su, x0: L.fan[0], x1: L.fan[1], ink: C.bone }); } // 4. one line becomes five hundred
-    if (T > 4.4 && T < 6.95) s.keys.forEach((k, i) => { if (k.box && k.box[1] < h && k.box[1] + k.box[3] > 0) run.key({ ...wv, rect: [k.box[0] - 70 * u, k.box[1] - 70 * u, k.box[2] + 140 * u, k.box[3] + 190 * u], box: k.box, down: k.down, u: k.box[3] / 380, rows: 40, glyph: i ? tabT : optT, A: C.navy, B: C.sage.map((v) => v * 1.04), lamp: [s.lamp[0], s.lamp[1], 420 * L.su] }); });
+  function render(s, L) { // s: scroll, light, finger and how far each plate has come; L: where things are in the page
+    const { w, h, d } = view, u = L.u, y0 = clamp(Math.round(s.y * d) / d - over, 0, Math.max(0, L.end - view.C[1])), sees = (b, m = 0) => b && b[1] - m < y0 + view.C[1] && b[1] + b[3] + m > y0;
+    if (canvas._y !== y0) { canvas._y = y0; canvas.style.transform = `translate3d(0,${y0}px,0)`; } view.y0 = y0;
+    const n0 = Math.floor(y0 / cell), shift = n0 - w0; if (shift) w0 = n0; const W0 = [0, w0 * cell, waves[0].w * cell, waves[0].h * cell], wv = { W0, wave: waves[0].tex, veil: 1 };
+    if (s.waving || shift) { blend(false); const N = s.waving ? s.steps : 1; for (let i = 0; i < N; i++) { const [a, b] = waves; gl.bindFramebuffer(gl.FRAMEBUFFER, b.fb); gl.viewport(0, 0, b.w, b.h); run.wave({ W0, rect: [0, y0, w, view.C[1]], prev: a.tex, a: s.from, b: s.to, force: s.waving ? s.force / N : 0, damp: 0.985, shift: i ? 0 : shift, wave: a.tex, veil: 1 }); waves.reverse(); } gl.bindFramebuffer(gl.FRAMEBUFFER, null); wv.wave = waves[0].tex; }
+    gl.viewport(0, 0, canvas.width, canvas.height); blend(false); const page = [0, y0, w, view.C[1]], lamp = s.lamp;
+    run.ground({ ...wv, rect: page, A: C.ox, B: C.sage, N: C.navy, edge: L.edge, band: L.tall ? 70 : 190 * u, pitch: L.tall ? 6 : 12 * u });
+    const engrave = (n, b, o) => { const p = plates[n]; if (p) run.engrave({ ...wv, tone: p.tone, edge: p.edge, form: p.form, hair: p.hair, box: b, crop: p.m.crop, lamp, focus: [b[0] + b[2] / 2, b[1] + b[3] * 0.4], paper: 0, rows: 280, flat0: 0.27, flat1: 0, glow: 0.8, B: C.bone, hf: { back: 74, portrait: 82 }[n], ...LOOK[n], ...o }); };
+    if (sees(L.hero)) engrave('back', L.back, { rect: L.hero, A: C.ox, rise: s.rise0, flat0: 0.27 * s.drawn, keep: L.tall ? L.keep : [mix(-600 * u, L.keep[0], io(s.open)), ...L.keep.slice(1)], top: L.top, foot: L.foot });
+    if (sees(L.last)) engrave('portrait', L.portrait, { rect: L.last, A: C.navy, rise: seg(s.face, 0.12, 1), flat0: 0.27 * io(seg(s.face, 0, 0.2)), glow: 0.8 * io(seg(s.face, 0, 0.3)), keep: L.keep, top: L.top2, foot: [1e6, 1] });
+    blend(true);
+    if (verts) { gl.bindVertexArray(vao); run.thread({ ...wv, A: C.bone, B: C.navy, edge: L.edge.map((v) => v - (L.tall ? 25 : 60 * u)), weight: Math.max(1 / d, L.tall ? 0.8 : 1.5 * u), grown: s.grown, tip: 300 * L.u }, { count: verts }); gl.bindVertexArray(plain); }
+    if (sees(L.ten, 160 * u) && s.ten > 0) { const b = L.ten, p = L.tall ? 12 : 48 * u, m = p * 2.4; run.marks({ ...wv, veil: s.ten >= 1 ? 1 : io(s.ten), rect: [b[0] - m, b[1] - m, b[2] + m * 2, b[3] + m * 2.6], sheet: b, area: [b[0] + p, b[1] + p, b[2] - p * 2, b[3] - p * 2], grid: L.tall ? [80, 125] : [125, 80], pick: L.tall ? [44, 52] : [70, 33], strike: s.strike, u: L.tall ? 1.4 : u, thick: L.tall ? 0.7 : 1.3 * u, paper: C.bone, ink: C.mid, seal: C.seal }); }
+    if (sees(L.medal) && s.medal > 0) { const [x, y, z] = L.medal, r = z / 2, a = io(s.medal); run.medal({ ...wv, rect: [x - z * 0.08, y - z * 0.08, z * 1.16, z * 1.16], at: [x + r, y + r], th: 0.07, spin: [(a - 1) * 1.57 + s.tilt[1] * 0.3 * a, s.tilt[0] * 0.55 * a], rad: r, N: L.tall ? 58 : 70, K: -4.6, relief, A: C.ox, B: C.bone, seal: C.seal, lamp: [lamp[0], lamp[1], 0.75] }); }
+    if (sees(L.fan) && s.fan > 0) { const b = L.fan; run.fan({ ...wv, rect: b, front: 1 - (1 - s.fan) ** 1.7, high: b[3] - 4, mid: b[1] + b[3] / 2, u: L.tall ? 0.7 : u, x0: b[0], x1: b[0] + b[2], ink: C.bone }); }
+    if (sees(L.talk, 120 * u) && photos.talkT) { const b = L.talk, p = L.tall ? 8 : 20 * u, m = 110 * u, ih = (b[2] - p * 2) * 708 / 1108; run.print({ ...wv, rect: [b[0] - m, b[1] - m, b[2] + m * 2, b[3] + m * 2.6], photo: photos.talkT, sheet: b, area: [b[0] + p, b[1] + b[3] / 2 - Math.max(ih, b[3] - p * 2) / 2, b[2] - p * 2, Math.max(ih, b[3] - p * 2)], flood: s.talk, lens: 1 - s.talk, eye: [lamp[0], lamp[1], (L.tall ? 60 : 170) * u], shade: 0.7, rows: L.tall ? 90 : 128, u, paper: C.bone, ink: C.navy }); }
+    s.keys.forEach((k, i) => { const b = L.keys[i]; if (sees(b, 60 * u)) { const q = b[3] / 380; run.key({ ...wv, rect: [b[0] - 70 * q, b[1] - 70 * q, b[2] + 140 * q, b[3] + 190 * q], box: b, down: k.down, u: q, rows: 40, glyph: i ? tabT : optT, A: C.navy, B: C.sage.map((v) => v * 1.04), lamp: [lamp[0], lamp[1], 420 * L.u * (L.tall ? 2 : 1)] }); } });
   }
   // engraved versions of the pictures for the cards: drawn once, copied out
   async function card(name, target) {
-    const tex = await photo(name), W = target.width, H = target.height, keep = { ...view }, cw = canvas.width, ch = canvas.height; canvas.width = Math.max(cw, W); canvas.height = Math.max(ch, H);
-    Object.assign(view, { w: W, h: H, d: 1 }); gl.viewport(0, 0, W, H); blend(false); const ar = tex.w / tex.h, wide = W / H < ar, bw = wide ? H * ar : W, bh = wide ? H : W / ar;
-    run.print({ wave: blank.tex, veil: 1, photo: tex, area: [(W - bw) / 2, 0, bw, bh], sheet: [-9, -9, W + 18, H + 18], flood: 0, lens: 0, eye: [0, 0, 1], shade: 0, rows: H / 5.2, u: 1, paper: C.bone, ink: C.navy });
-    target.getContext('2d').drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H); canvas.width = cw; canvas.height = ch; Object.assign(view, keep);
+    const tex = await photo(name), W = target.width, H = target.height, keep = { ...view }; Object.assign(view, { w: W, h: H, d: 1, C: [W, H], y0: 0 }); gl.viewport(0, 0, W, H); blend(false); const ar = tex.w / tex.h, wide = W / H < ar, bw = wide ? H * ar : W, bh = wide ? H : W / ar;
+    run.print({ W0: [0, 0, W, H], wave: blank.tex, veil: 1, photo: tex, area: [(W - bw) / 2, 0, bw, bh], sheet: [-9, -9, W + 18, H + 18], flood: 0, lens: 0, eye: [0, 0, 1], shade: 0, rows: H / 5.2, u: 1, paper: C.bone, ink: C.navy });
+    target.getContext('2d').drawImage(canvas, 0, canvas.height - H, W, H, 0, 0, W, H); Object.assign(view, keep);
   }
   const blank = G.target(4, 4);
-  return { render, resize, card, later, talk: later, layout: () => L, lost: () => gl.isContextLost() };
+  return { render, resize, thread, card, later, meta };
 }

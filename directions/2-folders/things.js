@@ -68,7 +68,7 @@ export class Folder {
   cardTargets() {
     const n = this.cards.length, pk = this.peek.x, fn = this.fan.x;
     for (const c of this.cards) { if (c.out) continue; const i = c.i, q = n > 1 ? (i / (n - 1) - .5) * 2 : 0, hov = this.hover === i ? fn : 0;
-      const y0 = (this.shut ? -.2 + pk * .42 : .06) + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
+      const y0 = (this.shut ? -.2 + pk * .6 : .06) + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
       c.x.t = mix((rnd(i + this.tint.x * 9) - .5) * .06, n > 1 ? q * .86 : .1, fn) + hov * q * .12; c.y.t = mix(y0, .86 - .2 * q * q, fn) + hov * .42;
       c.rz.t = mix((rnd(i * 3 + this.tint.y * 7) - .5) * .02, n > 1 ? -q * .2 : -.07, fn) * (1 - hov * .55); c.z.t = .075 + i * .034 + hov * .05 * (n - i); c.s.t = 1; c.rx.t = this.open.x * .35; c.ry.t = 0; }
   }
@@ -86,7 +86,7 @@ export class Folder {
     g.rotation.set(this.rx.x, this.ry.x, this.rz.x); const tilt = Math.abs(Math.sin(this.ry.x)) * FW / 2 + Math.abs(Math.sin(this.rx.x)) * FH / 2; g.position.set(this.x.x, this.y.x, this.z.x + tilt * s); g.scale.setScalar(s);
     this.hinge.rotation.x = this.open.x; for (const c of this.cards) c.apply(); g.updateMatrixWorld(true);
     shadows.of(g.matrixWorld, FW / 2, FH / 2, .17, this.shadowOn ?? this.floor, this.alpha, [this.tint.x, this.tint.y, this.tint.z]);
-    for (const c of this.cards) { const up = c.out || this.fan.x > .05 || this.peek.x > .3; if (up && c.mesh.visible) shadows.of(c.mesh.matrixWorld, c.w / 2, c.h / 2, .09, c.out ? (c.recv ?? 0) : c.mesh.matrixWorld.elements[14] - .035 * s, c.out ? 1 : .7 * clamp(this.fan.x + this.peek.x)); }
+    for (const c of this.cards) { const up = c.out || this.fan.x > .05 || this.peek.x > .3; if (up && c.mesh.visible) shadows.of(c.mesh.matrixWorld, c.w / 2, c.h / 2, .09, c.recv ?? 0, c.out ? 1 : .7 * clamp(this.fan.x + this.peek.x), undefined, c.out ? 0 : .026 * s); }
   }
   get e() { let e = this.x.e + this.y.e + this.z.e + this.rz.e + this.rx.e + this.ry.e + this.s.e + this.open.e + this.peek.e + this.fan.e + (this.air ? 1 : 0); for (const c of this.cards) e += c.e; return e; }
 }
@@ -108,8 +108,8 @@ export class Band {
       for (let i = 1; i < N - 1; i++) { if (i === this.grab) continue; this.dx[i] += this.vx[i] * h; this.dy[i] += this.vy[i] * h; } }
     for (let i = 0; i < N; i++) e += Math.abs(this.dx[i]) + Math.abs(this.dy[i]); this.live = e; }
   apply() { const N = this.N, open = this.f.open.x, b = -FH / 2 - .03, top = FH / 2 + .03;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * 1.02 + open * .06; const z = (t < .001 || t > .999 ? .1 : .2 + up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
-      const w = .062 / (1 + Math.abs(this.dx[i]) * .25), x = this.bx + this.dx[i], j = Math.min(N - 2, i), tx = this.dx[j + 1] - this.dx[j], ty = (top - b) / (N - 1) + this.dy[j + 1] - this.dy[j], l = Math.hypot(tx, ty); const nx = ty / l * w, ny = -tx / l * w; this.p.array.set([x - nx, y - ny, z, x + nx, y + ny, z], i * 6); }
+    for (let i = 0; i < N; i++) { const end = i === 0 || i === N - 1, t = clamp((i - 1) / (N - 3)), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * 1.02 + open * .06; const z = (end ? -.01 : .205 + up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
+      const w = .062 / (1 + Math.abs(this.dx[i]) * .25), x = this.bx + this.dx[i], j = Math.min(N - 2, i), tx = this.dx[j + 1] - this.dx[j], ty = (top - b) / (N - 3) + this.dy[j + 1] - this.dy[j], l = Math.hypot(tx, ty); const nx = ty / l * w, ny = -tx / l * w; this.p.array.set([x - nx, y - ny, z, x + nx, y + ny, z], i * 6); }
     this.p.needsUpdate = true; }
 }
 

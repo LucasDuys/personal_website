@@ -119,7 +119,7 @@ export function sheetGeo(w, h, r = .1, t = .014, cols = 12, mid = 8) {
 const PAPER_F = `uniform sampler2D uMap,uBack; uniform vec4 uUv,uUvB; uniform vec3 uP,uPB; uniform float uM,uMB,uB,uGl; uniform vec2 uSz; varying vec3 vN,vW,vL; varying float vF; ${LIGHT}
 void main(){ vec3 n=normalize(vN); vec3 c; vec2 hb=uSz*.5-uB, e=hb-abs(vL.xy); float d=min(e.x,e.y), m=clamp(d/fwidth(d)+.5,0.,1.); vec2 q=vL.xy/(2.*hb);
  vec3 a=texture2D(uMap,q*uUv.xy+uUv.zw).rgb, b=texture2D(uBack,vec2(-q.x,q.y)*uUvB.xy+uUvB.zw).rgb;
- if(vF>.5) { c=mix(uP,a,m*uM); if(uB<.001) c*=1.-.13*smoothstep(.022,.008,d); } else if(vF<-.5) c=mix(uPB,b,m*uMB); else c=mix(uP,vec3(1.),.4)*.93;
+ if(vF>.5) { c=mix(uP,a,m*uM); if(uB<.001) c*=1.-.16*clamp(1.6-d/fwidth(d),0.,1.); } else if(vF<-.5) c=mix(uPB,b,m*uMB); else c=mix(uP,vec3(1.),.4)*.93;
  c*=lit(n,.42); vec3 h=normalize(normalize(vec3(-.5,.8,.52))+normalize(cameraPosition-vW));
  c+=uGl*(pow(max(dot(n,h),0.),26.)*.55-.02); c+=(hash(floor(gl_FragCoord.xy))-.5)*.01; gl_FragColor=vec4(c,1.); }`;
 const blank = new T.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true;
@@ -144,10 +144,10 @@ export function paperMat({ w, h, map, back, border = 0, paper = '#ffffff', paper
 
 // ---------- soft shadows: one instanced draw, each knows how high every point of its paper is ----------
 const MAXS = 220, sg = new T.InstancedBufferGeometry(); sg.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); sg.setIndex([0, 1, 2, 0, 2, 3]);
-const sA = new T.InstancedBufferAttribute(new Float32Array(MAXS * 4), 4), sB = sA.clone(), sC = sA.clone(), sD = sA.clone(); for (const [k, a] of Object.entries({ sA, sB, sC, sD })) { a.setUsage(T.DynamicDrawUsage); sg.setAttribute(k, a); }
+const sA = new T.InstancedBufferAttribute(new Float32Array(MAXS * 4), 4), sB = sA.clone(), sC = sA.clone(), sD = sA.clone(), sE = sA.clone(); for (const [k, a] of Object.entries({ sA, sB, sC, sD, sE })) { a.setUsage(T.DynamicDrawUsage); sg.setAttribute(k, a); }
 const sm = new T.Mesh(sg, new T.ShaderMaterial({ transparent: true, depthWrite: false, premultipliedAlpha: true, vertexShader: `
-attribute vec4 sA,sB,sC,sD; varying vec2 vP; varying vec4 A,B,C; varying vec3 D; void main(){ A=sA;B=sB;C=sC;D=sD.rgb; float top=C.x+abs(C.y)*A.z+abs(C.z)*A.w; float pad=.55+top*1.15;
- vP=position.xy*(vec2(length(A.zw))+pad)*vec2(1.)+vec2(.16,-.36)*top*.5; gl_Position=projectionMatrix*viewMatrix*vec4(A.xy+vP,B.w+.006,1.); }`,
+attribute vec4 sA,sB,sC,sD,sE; varying vec2 vP; varying vec4 A,B,C; varying vec3 D; void main(){ A=sA;B=sB;C=sC;D=sD.rgb; float top=C.x+abs(C.y)*A.z+abs(C.z)*A.w; float pad=.55+top*1.15;
+ vP=position.xy*(vec2(length(A.zw))+pad)*vec2(1.)+vec2(.16,-.36)*top*.5; gl_Position=projectionMatrix*viewMatrix*vec4(A.xy+vP,B.w+.006+dot(sE.xy,vec2(B.x*vP.x+B.y*vP.y,B.x*vP.y-B.y*vP.x)),1.); }`,
   fragmentShader: `varying vec2 vP; varying vec4 A,B,C; varying vec3 D;
 float box(vec2 q,float r){ vec2 d=abs(q)-A.zw+r; return length(max(d,0.))+min(max(d.x,d.y),0.)-r; }
 float edge(float d,float s){ return .5-.5*tanh(clamp(1.25*d/s,-6.,6.)); }
@@ -156,12 +156,13 @@ void main(){ mat2 R=mat2(B.x,-B.y,B.y,B.x); vec2 q=R*vP; float h=C.x+dot(C.yz,cl
  float a=(1.-(1.-near)*(1.-far))*C.w; if(a<.002) discard; gl_FragColor=vec4(D*a,a); }` })); sm.frustumCulled = false; sm.renderOrder = 10; scene.add(sm);
 sm.material.blending = T.CustomBlending; sm.material.blendSrc = T.OneFactor; sm.material.blendDst = T.OneMinusSrcAlphaFactor;
 export const shadows = { n: 0,
-  add(x, y, hx, hy, rz, r, recv, h0, sx, sy, alpha = 1, c = [.07, .08, .12]) { if (this.n >= MAXS || alpha < .01) return; const i = this.n++ * 4;
-    sA.array.set([x, y, hx, hy], i); sB.array.set([Math.cos(rz), Math.sin(rz), Math.min(r, hx, hy), recv], i); sC.array.set([h0 - recv, sx, sy, alpha], i); sD.array.set([c[0], c[1], c[2], 1], i); },
+  add(x, y, hx, hy, rz, r, recv, h0, sx, sy, alpha = 1, c = [.07, .08, .12], gx = 0, gy = 0) { if (this.n >= MAXS || alpha < .01) return; const i = this.n++ * 4;
+    sA.array.set([x, y, hx, hy], i); sB.array.set([Math.cos(rz), Math.sin(rz), Math.min(r, hx, hy), recv], i); sC.array.set([h0 - recv, sx, sy, alpha], i); sD.array.set([c[0], c[1], c[2], 1], i); sE.array.set([gx, gy, 0, 0], i); },
   /** from any matrix: hx, hy are half sizes in local units */
-  of(m, hx, hy, r, recv = 0, alpha = 1, c) { const e = m.elements, lx = Math.hypot(e[0], e[1]), ly = Math.hypot(e[4], e[5]), k = Math.hypot(e[0], e[1], e[2]); const rz = lx > ly * .3 ? Math.atan2(e[1], e[0]) : Math.atan2(-e[4], e[5]);
-    this.add(e[12], e[13], Math.max(.02, hx * lx), Math.max(.02, hy * ly), rz, r * k, recv, e[14], clamp(e[2] / Math.max(lx, .2), -1.5, 1.5), clamp(e[6] / Math.max(ly, .2), -1.5, 1.5), alpha, c); },
-  flush() { sg.instanceCount = this.n; sm.visible = this.n > 0; for (const a of [sA, sB, sC, sD]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } this.n = 0; } };
+  of(m, hx, hy, r, recv = 0, alpha = 1, c, flat = 0) { const e = m.elements, lx = Math.hypot(e[0], e[1]), ly = Math.hypot(e[4], e[5]), k = Math.hypot(e[0], e[1], e[2]); const rz = lx > ly * .3 ? Math.atan2(e[1], e[0]) : Math.atan2(-e[4], e[5]);
+    const gx = clamp(e[2] / Math.max(lx, .2), -1.5, 1.5), gy = clamp(e[6] / Math.max(ly, .2), -1.5, 1.5); // flat: the shadow lies parallel to the paper, just behind it, on the next card
+    flat ? this.add(e[12], e[13], hx * lx, hy * ly, rz, r * k, e[14] - flat, e[14], 0, 0, alpha, c, gx, gy) : this.add(e[12], e[13], Math.max(.02, hx * lx), Math.max(.02, hy * ly), rz, r * k, recv, e[14], gx, gy, alpha, c); },
+  flush() { sg.instanceCount = this.n; sm.visible = this.n > 0; for (const a of [sA, sB, sC, sD, sE]) { a.clearUpdateRanges(); a.addUpdateRange(0, this.n * 4); a.needsUpdate = true; } this.n = 0; } };
 
 // ---------- HTML that lies on a 3D surface ----------
 const VP = new T.Matrix4(), M = new T.Matrix4(), Q = new T.Matrix4();

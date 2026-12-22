@@ -8,23 +8,22 @@ const DATA = [
 ];
 const FAN = { 1: [[0, -30, 4]], 2: [[-13, -28, -8], [12, -36, 6]], 5: [[-30, -20, -15], [-15, -30, -8], [0, -36, 0], [15, -31, 7], [30, -22, 14]] };
 export function folders(stage) {
-  const root = $('#folders'), dlg = $('dialog');
+  const root = $('#folders');
   for (const d of DATA) {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-haspopup', 'dialog'); const n = d.pics.length;
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'open'); const n = d.pics.length;
     b.innerHTML = `<img class="bk" src="img/f-${d.id}.webp" alt="" width="640" height="470">` + d.pics.map(([p], i) => { const [x, y, r] = FAN[n][i]; return `<span class="card" style="--x0:${(i - (n - 1) / 2) * 1.6}%;--y0:${-3 + i * 1.6}%;--r0:${(i - (n - 1) / 2) * 1.1}deg;--x1:${x}%;--y1:${y}%;--r1:${r}deg"><img src="img/p-${p}.webp" alt=""><img class="real" data-src="${S}${p}.webp" alt=""></span>`; }).join('') + `<img class="fr" src="img/f-${d.id}-front.webp" alt="" width="640" height="470"><span class="name"></span>`;
     $('.name', b).textContent = d.name; const real = () => b.querySelectorAll('[data-src]').forEach((i) => { i.src = i.dataset.src; i.removeAttribute('data-src'); });
     b.addEventListener('pointerenter', (e) => { real(); if (e.pointerType === 'mouse') b.classList.add('on'); }); b.addEventListener('pointerleave', () => b.classList.remove('on')); b.addEventListener('focus', real); b.addEventListener('click', () => open(d, b)); root.append(b);
   }
-  let last = null, busy = false;
+  const panel = $('#open'), file = $('#file'), tone = { cape: ['#CE3E43', 1], stacklink: ['#F6C232', 0], hackathons: ['#5FA3A0', 0], tue: ['#E9DCC3', 0] }; let cur = null;
   function open(d, b) {
-    if (busy) return; busy = true; last = b; const links = d.links || (d.link ? [d.link] : []);
-    dlg.innerHTML = `<div class="file"><div class="copy"><h3 id="ft" tabindex="-1" data-t></h3><div class="txt" data-t><p></p>${d.more.length ? '<ul></ul>' : ''}<div class="go"></div><button class="shut" type="button">Close</button></div></div><div class="pics" data-t><figure class="big"><img alt=""></figure>${d.pics.length > 1 ? '<div class="row"></div>' : ''}</div></div>`;
-    $('h3', dlg).textContent = d.name; $('p', dlg).textContent = d.role; for (const m of d.more) { const li = document.createElement('li'); li.textContent = m; $('ul', dlg).append(li); } for (const [t, h] of links) { const a = document.createElement('a'); a.href = h; a.textContent = t; $('.go', dlg).append(a); }
-    const big = $('.big img', dlg), show = (i) => { const [p, alt] = d.pics[i]; big.src = `${S}${p}.webp`; big.alt = alt; dlg.querySelectorAll('.row button').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); };
-    if (d.pics.length > 1) d.pics.forEach(([p, alt], i) => { const x = document.createElement('button'); x.type = 'button'; x.innerHTML = `<img src="img/p-${p}.webp" alt="">`; x.setAttribute('aria-label', alt); x.addEventListener('click', () => show(i)); $('.row', dlg).append(x); }); show(0);
-    b.classList.remove('on'); dlg.showModal(); $('h3', dlg).focus({ preventScroll: true }); $('.shut', dlg).addEventListener('click', shut);
-    stage.paintOver({ ground: stage.ground(), out: stage.parts(stage.cur), inn: [...dlg.querySelectorAll('[data-t]')], seed: 7, after: () => { busy = false; } });
+    if (cur === b) return shut(); cur?.setAttribute('aria-expanded', 'false'); cur = b; b.setAttribute('aria-expanded', 'true'); b.classList.remove('on'); const links = d.links || (d.link ? [d.link] : []), [color, light] = tone[d.id];
+    file.className = 'file' + (light ? ' light' : ''); file.innerHTML = `<div class="txt"><h3 tabindex="-1"></h3><p></p>${d.more.length ? '<ul></ul>' : ''}<div class="go"></div><button class="shut" type="button">Close</button></div><div><figure class="big"><img alt=""></figure>${d.pics.length > 1 ? '<div class="row"></div>' : ''}</div>`;
+    $('h3', file).textContent = d.name; $('p', file).textContent = d.role; for (const m of d.more) { const li = document.createElement('li'); li.textContent = m; $('ul', file).append(li); } for (const [t, h] of links) { const a = document.createElement('a'); a.href = h; a.textContent = t; $('.go', file).append(a); }
+    const big = $('.big img', file), show = (i) => { const [p, alt] = d.pics[i]; big.src = `${S}${p}.webp`; big.alt = alt; file.querySelectorAll('.row button').forEach((x, k) => x.setAttribute('aria-pressed', k === i)); };
+    if (d.pics.length > 1) d.pics.forEach(([p, alt], i) => { const x = document.createElement('button'); x.type = 'button'; x.innerHTML = `<img src="img/p-${p}.webp" alt="">`; x.setAttribute('aria-label', alt); x.addEventListener('click', () => show(i)); $('.row', file).append(x); }); show(0);
+    panel.classList.add('on'); $('.shut', file).addEventListener('click', shut); const pic = stage.pics.open; pic.color = color; requestAnimationFrame(() => { pic.free(); pic.ctx.clearRect(0, 0, 1e5, 1e5); pic.play(); const r = root.getBoundingClientRect(); stage.to(scrollY + r.top + Math.max(-r.height * 0.12, r.height + file.offsetHeight + 150 - innerHeight) - (r.height + file.offsetHeight + 150 > innerHeight ? 0 : 0)); });
   }
-  function shut() { if (busy || !dlg.open) return; busy = true; stage.paintOver({ ground: stage.ground(), out: [...dlg.querySelectorAll('[data-t]')], inn: stage.parts(stage.cur), seed: 8, after: () => { dlg.close(); busy = false; last?.focus({ preventScroll: true }); } }); }
-  dlg.addEventListener('cancel', (e) => { e.preventDefault(); shut(); });
+  function shut() { if (!cur) return; panel.classList.remove('on'); cur.setAttribute('aria-expanded', 'false'); cur.classList.remove('on'); cur.focus({ preventScroll: true }); cur.blur(); cur = null; }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') shut(); });
 }

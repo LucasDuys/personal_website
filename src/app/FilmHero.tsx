@@ -142,7 +142,7 @@ export default function FilmHero() {
         Scroll to play the opening film. Stage dust gathers into a spotlight ring for the TU/e
         Contest where Stacklink placed second of seventy teams, rises along a trajectory through
         the Cape engineering work, and settles into the LD mark as Lucas is selected for Antler
-        ONE. What he is building now, and the full record, follow below.
+        ONE. The full record follows below.
       </p>
 
       <div ref={stage} className="film-stage">
@@ -154,11 +154,10 @@ export default function FilmHero() {
             <span>Lucas</span> <span>Duys</span>
           </h1>
           <p className="film-summary">
-            Building Athren, which prepares customs declarations from the shipment email. Antler
-            ONE, September 2026.
+            Building in stealth right now. Antler ONE, September 2026.
           </p>
-          <a className="film-action" href="#now">
-            What I&apos;m building
+          <a className="film-action" href="#experience">
+            The record
           </a>
         </div>
 

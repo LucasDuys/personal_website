@@ -5,14 +5,14 @@ import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://lucasduys.com'),
-  title: 'Lucas Duys | Co-founder of Athren, AI engineer',
-  description: 'Lucas Duys is a co-founder of Athren, which prepares customs declarations from the shipment email for customs brokers in Germany and the Netherlands, and an AI engineer in Eindhoven in the Antler ONE September 2026 cohort.',
-  keywords: ['Lucas Duys', 'Athren', 'customs declarations', 'founder', 'AI engineer', 'Antler ONE', 'TU Eindhoven', 'Stacklink', 'Cape.io'],
+  title: 'Lucas Duys | Founder, AI engineer',
+  description: 'Lucas Duys is a founder and AI engineer in Eindhoven, building in stealth in the Antler ONE September 2026 cohort.',
+  keywords: ['Lucas Duys', 'founder', 'AI engineer', 'Antler ONE', 'TU Eindhoven', 'Stacklink', 'Cape.io'],
   authors: [{ name: 'Lucas Duys', url: 'https://lucasduys.com' }],
   creator: 'Lucas Duys',
   alternates: { canonical: '/' },
   openGraph: {
-    title: 'Lucas Duys | Co-founder of Athren, AI engineer',
+    title: 'Lucas Duys | Founder, AI engineer',
     description: 'What I am building, and the record behind it.',
     type: 'profile',
     url: 'https://lucasduys.com',
@@ -21,7 +21,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Lucas Duys | Co-founder of Athren, AI engineer',
+    title: 'Lucas Duys | Founder, AI engineer',
     description: 'What I am building, and the record behind it.',
   },
   robots: { index: true, follow: true },
@@ -32,8 +32,7 @@ const jsonLd = {
   '@type': 'Person',
   name: 'Lucas Duys',
   url: 'https://lucasduys.com',
-  jobTitle: 'Co-founder, Athren',
-  worksFor: { '@type': 'Organization', name: 'Athren', url: 'https://athren.nl' },
+  jobTitle: 'Founder',
   affiliation: {
     '@type': 'CollegeOrUniversity',
     name: 'Eindhoven University of Technology',

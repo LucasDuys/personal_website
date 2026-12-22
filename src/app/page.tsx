@@ -7,18 +7,16 @@
   figures, sharp corners, real photography.
   STORY: Dust gathers into the spotlight ring (2nd of 70), rises along the trajectory (Cape,
   500x), seals into the LD mark (Antler ONE), then the real stage photograph lands. The page
-  then reads in order: what I am building now (Athren, and the rule underneath it), the record
+  then reads in order: the record
   (Cape, Stacklink, two hackathons, TU/e), the award photograph, and the ask.
   FIRST VIEWPORT: Name at display scale lower-left over the breathing dust field, kicker above,
   one line of summary and the record link below, an honest progress rail on the right edge.
   FORM: Kenward film grammar, hand-rolled: 300svh sticky stage, one scroll listener writing CSS
   vars and shader uniforms, render-on-demand points, reduced-motion static cut in pure CSS.
-  Below the film: plain sections, one type scale, one spacing scale, and one authored moment:
-  the film's dust returns and forms a screen with athren.nl live inside it. No word waits on it.
+  Below the film: plain sections, one type scale, one spacing scale.
 */
 
 import Image from 'next/image';
-import AthrenScreen from './AthrenScreen';
 import BookCal from './BookCal';
 import FilmHero from './FilmHero';
 
@@ -30,7 +28,6 @@ export default function Home() {
       <header className="site-header frame">
         <a className="monogram" href="#top" aria-label="LD, Lucas Duys home">LD</a>
         <nav className="primary-nav" aria-label="Primary navigation">
-          <a href="#now">Now</a>
           <a href="#experience">Record</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -58,36 +55,6 @@ export default function Home() {
             </picture>
             <figcaption className="frame">Pitching Stacklink at the TU/e Contest 2026 finale</figcaption>
           </figure>
-        </section>
-
-        {/* What I am building, and the rule underneath it. Every claim here is
-            on athren.nl already, and the screen under the words is athren.nl
-            itself, live, so the product speaks for itself and the copy does
-            not have to restate it. */}
-        <section className="now" id="now" aria-labelledby="now-title">
-          <div className="frame now-head">
-            <h2 id="now-title">Software that prepares customs declarations, and files nothing.</h2>
-            <div className="now-copy">
-              <p>
-                I am building <a href="https://athren.nl">Athren</a> with{' '}
-                <a href="https://athren.nl/team">Timothy Thomas</a>, for customs brokers in
-                Germany and the Netherlands. Their work arrives as email: an invoice, a packing
-                list, a bill of lading. Athren turns that into a prepared declaration, every
-                value from a document, a proposed commodity code, and a question for whatever
-                the invoice leaves out.
-              </p>
-              <p>
-                The declarant still files, because whoever lodges a declaration answers for it,
-                AI or not. It is the rule I keep building around: software does the work, a
-                person decides. We are building it in the{' '}
-                <a href="https://www.antler.co/continental-europe">Antler ONE</a> cohort that
-                started this September.
-              </p>
-            </div>
-          </div>
-          <div className="frame">
-            <AthrenScreen />
-          </div>
         </section>
 
         {/* One record. Every venture appears here exactly once, with its role,

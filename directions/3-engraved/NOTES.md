@@ -1,14 +1,14 @@
 # 3 Engraved
 
-Idea: his story as an engraving. One machine, one language: lines. Straight rules bend into him, cut into 10,000 marks, are pushed aside by a medal, split 1 to 500. Text always top left, one object at the right.
-Taken from the Replay film: deep flat grounds, one object with a lot of room, corner marks, faint guilloche behind the object only, bone paper with real shadows, light high-contrast serif.
-Type: Noto Serif Display 250, width 84 percent (headlines), Hanken Grotesk (everything else). Colours: oxblood (his story), sage (Recall), navy (work, contact), bone for paper, seal red for the two struck marks, the second bead, wax.
-Motion: scroll moves T (in screens, table at the top of main.js). A section rests for about 0.7 screen, a change takes about 0.3. Words swap by time, not by scroll, so a stop never shows half a headline. The pointer is a finger on the plate (wave) and the light.
-Rule from Lucas 22 Dec 15:10: effortless to follow beats every effect.
+LAYOUT READY (22 Dec evening): one scrolling page, all sections in place.
 
-Files: shaders.js (all line drawing), stage.js (what is drawn at T), main.js (timeline, light, nav), recall.js, folders.js. bake/ makes assets/ from the photos: `node bake/bake.mjs` with the 4190 server up. Tools: ~/CLAUDE-SESSIONS-2026-12-22/personal-site/work/3-engraved/snap.mjs
+Idea: a share certificate that became a website. He is drawn only with lines; seven of those lines leave the first plate, run down the whole page as its thread (past the sheet, round the medal, round the talk photo, between the Recall windows, under the folders) and end in the last portrait. One of them becomes the 500.
+Taken from the Replay film: deep flat grounds, bone paper with real shadows, light high-contrast serif, room round the objects.
+Type: Noto Serif Display 250, width 84 percent (headings, story, replies), Hanken Grotesk (everything else). Grounds: oxblood (hero, proof), sage (about, Recall, work), navy (contact). Seal red only for the two marks, the second bead, wax and hover.
+Motion: the page scrolls one to one. Things come to life once when reached (sheet inks in, marks are struck, medal turns up, one line splits to 500, portrait rises, headings swell from lines, thread grows). The pointer is the light and a finger on the plate (a wave through the lines).
 
-## Done
-engraving plates baked, shaders, first page
+How it works: #plate is one WebGL canvas that lies in the page behind the words, a little taller than the window, and is moved with the scroll; everything is drawn in page coordinates (gl.js, stage.js, shaders.js). main.js measures the elements (L), weaves the thread (thread.js, check: `node thread.js`) and runs the light. recall.js, folders.js. bake/ makes assets/ from the photos: `node bake/bake.mjs`.
+Tools and the earlier scene version: ~/CLAUDE-SESSIONS-2026-12-22/personal-site/work/3-engraved/
+
 ## Open
-see the bottom line of the last commit; looking at every section, phone, reduced motion, frame times
+see the end of this file while work goes on: phone thread and spacing, reduced motion, tray polish, frame times

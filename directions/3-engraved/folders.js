@@ -1,4 +1,4 @@
-// The record: four portfolios. Cards look out, fan on hover, and the oxblood lining opens over the whole screen on click.
+// The record: four portfolios. Cards look out and fan on hover; a click unfolds the oxblood lining under the row, in the page.
 const P = '../_shared/photos/', SETS = [
   { name: 'Cape.io', line: 'AI engineering intern, 2026', facts: ['AI engineering intern, 2026'], link: ['https://cape.io', 'cape.io'], pics: [['cape', 'Cape.io home page']] },
   { name: 'Stacklink', line: 'Co-founder, 2026', facts: ['Co-founder, 2026', 'First runner-up, TU/e Contest, 3,000 euros', 'The Gate grant at Kickoff EHV, 2,500 euros'], link: ['https://stacklink.nl', 'stacklink.nl'], pics: [['stacklink-1', 'Stacklink home page'], ['award', 'On stage at the TU/e Contest as first runner-up'], ['stacklink-3', 'Stacklink, a database query with its table inspector'], ['stacklink-4', 'Stacklink, watchers and their history'], ['stacklink-2', 'Stacklink, a new chat']] },
@@ -10,23 +10,25 @@ const WAX = (() => { let p = ''; for (let i = 0; i < 48; i++) { const a = i / 48
 const back = `<svg class="back" viewBox="0 0 540 494" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d="M0 494V24Q0 0 24 0H190Q206 0 216 14L240 52H516Q540 52 540 76V494Z"/><path class="lining" d="M10 494V30Q10 10 30 10H184Q199 10 208 24L232 62H510Q530 62 530 82V494Z"/></svg>`;
 const front = (i) => `<svg class="front" viewBox="0 0 540 420" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d="M0 0H540V404Q540 420 524 420H16Q0 420 0 404Z"/><path class="line" d="M0 .7H540M12 12 270 150 528 12M12 82H528M12 12V408H528V12M12 82l36 20M528 82l-36 20"/><path class="knot" d="M12 72l14 10-14 10zM528 72l-14 10 14 10zM126 82l17-8 17 8-17 8zM380 82l17-8 17 8-17 8z"/><g transform="translate(270 150)"><path class="wax" d="${WAX}"/><path class="waxline" d="${rosette([8, 11, 14, 17][i], [0.5, 0.42, 0.36, 0.3][i], 29)}"/><path class="waxline" d="${rosette([8, 11, 14, 17][i], [0.18, 0.2, 0.2, 0.16][i], 14)}"/></g></svg>`;
 
-export function folders({ stage, still }) {
-  const root = document.querySelector('.folders'), dlg = document.querySelector('dialog.open'), els = []; let opener = null;
+export function folders({ stage, still, redraw, moved }) {
+  const root = document.querySelector('.folders'), tray = document.querySelector('#tray'), inner = tray.firstElementChild, els = []; let now = -1;
   SETS.forEach((s, i) => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-haspopup', 'dialog'); const pics = s.pics.slice(0, 3), n = pics.length + (s.text ? 1 : 0);
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-expanded', 'false'); b.setAttribute('aria-controls', 'tray'); const pics = s.pics.slice(0, 3), n = pics.length + (s.text ? 1 : 0);
     const cards = (s.text ? [`<span class="card text" style="--i:0;--k:0">${s.text}</span>`] : pics.map(([p], k) => `<span class="card" style="--i:${n === 1 ? 0 : (k - (n - 1) / 2).toFixed(2)};--k:${n - 1 - k}"><canvas width="640" height="396" data-pic="${p}"></canvas><img data-src="${P}${p}.webp" alt=""></span>`)).join('');
-    b.innerHTML = `${back}${cards}<span class="face">${front(i)}<span class="label"><b>${s.name}</b><span>${s.line}</span></span></span>`; b.addEventListener('click', () => open(s, b)); root.append(b); els.push(b);
+    b.innerHTML = `${back}${cards}<span class="face">${front(i)}<span class="label"><b>${s.name}</b><span>${s.line}</span></span></span>`; b.addEventListener('click', () => toggle(i)); root.append(b); els.push(b);
   });
-  async function open(s, b) {
-    opener = b; const r = b.getBoundingClientRect(), W = innerWidth, H = innerHeight; dlg.style.setProperty('--c', `${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px`);
-    dlg.innerHTML = `<button class="shut" type="button">Close</button><div class="in-side"><h2 id="open-name">${s.name}</h2><ul>${s.facts.map((f) => `<li>${f}</li>`).join('')}</ul>${[s.link, s.link2].filter(Boolean).map(([h, t]) => `<p><a class="ticket" href="${h}" target="_blank" rel="noopener">${t}</a></p>`).join('')}</div><div class="spread">${s.text ? `<div class="print text">${s.text}</div>` : s.pics.map(([p, alt], k) => `<button type="button" class="print" data-k="${k}"><img src="${P}${p}.webp" alt="${alt}"></button>`).join('')}</div>`;
-    const prints = [...dlg.querySelectorAll('.print')]; let cur = 0;
-    const place = () => { let j = 0; prints.forEach((p, k) => { const big = k === cur, n = prints.length - 1, f = Math.min(0.225, 0.94 / n); p.setAttribute('aria-current', big); p.style.zIndex = big ? 1 : 2; p.style.transform = big ? 'none' : `translate(${j++ * (f * 100 + 1.6)}%, calc(var(--u) * 985)) scale(${f})`; }); };
-    prints.forEach((p, k) => { p.style.transform = `translate(calc(${r.left + r.width / 2}px - 60vw), 40vh) scale(.3) rotate(${(k - 1) * 6}deg)`; p.addEventListener('click', () => { cur = k; place(); }); });
-    dlg.querySelector('.shut').addEventListener('click', shut); dlg.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d && prints.length > 1) { e.preventDefault(); cur = (cur + d + prints.length) % prints.length; place(); prints[cur].focus({ preventScroll: true }); } };
-    dlg.showModal(); dlg.scrollTop = 0; dlg.getBoundingClientRect(); dlg.classList.add('in'); requestAnimationFrame(place); document.documentElement.style.overflow = 'hidden';
+  function fill(s) {
+    inner.innerHTML = `<div class="lining${s.pics.length > 1 ? '' : ' one'}"><div><h3>${s.name}</h3><ul>${(s.text ? [s.text, ...s.facts] : s.facts).map((f) => `<li>${f}</li>`).join('')}</ul>${[s.link, s.link2].filter(Boolean).map(([h, t]) => `<p><a class="ticket" href="${h}" target="_blank" rel="noopener">${t}</a></p>`).join('')}</div>${s.pics.length ? `<div class="big"><img alt=""></div>` : ''}${s.pics.length > 1 ? `<div class="small">${s.pics.map(([p, alt]) => `<button type="button" aria-label="${alt}"><img src="${P}${p}.webp" alt=""></button>`).join('')}</div>` : ''}</div>`;
+    const big = inner.querySelector('.big img'), small = [...inner.querySelectorAll('.small button')], show = (k) => { big.src = `${P}${s.pics[k][0]}.webp`; big.alt = s.pics[k][1]; small.forEach((q, i) => q.setAttribute('aria-pressed', i === k)); }; if (big) { big.style.aspectRatio = '1.7'; big.style.objectFit = 'cover'; big.style.objectPosition = '50% 0'; show(0); small.forEach((q, k) => q.addEventListener('click', () => show(k))); }
   }
-  const shut = () => { dlg.classList.remove('in'); document.documentElement.style.overflow = ''; setTimeout(() => dlg.close(), still ? 0 : 300); }; dlg.addEventListener('cancel', (e) => { e.preventDefault(); shut(); }); dlg.addEventListener('close', () => { dlg.innerHTML = ''; opener?.focus({ preventScroll: true }); });
-  let done = false; async function ready() { if (done) return; done = true; for (const im of root.querySelectorAll('img[data-src]')) im.src = im.dataset.src; for (const c of root.querySelectorAll('canvas[data-pic]')) { stage ? await stage.card(c.dataset.pic, c) : c.remove(); await new Promise(requestAnimationFrame); } }
-  return { els, ready };
+  const follow = () => { const t0 = performance.now(); (function step(t) { moved(); if (t - t0 < 720) requestAnimationFrame(step); })(t0); };
+  function toggle(i) {
+    now = now === i ? -1 : i; els.forEach((e, k) => e.setAttribute('aria-expanded', k === now)); if (now >= 0) fill(SETS[now]); tray.classList.toggle('open', now >= 0); follow();
+    if (now >= 0) setTimeout(() => { const r = tray.getBoundingClientRect(), more = Math.min(r.bottom - innerHeight + 30, els[now]?.getBoundingClientRect().top - 90); if (more > 0) scrollBy({ top: more, behavior: still ? 'instant' : 'smooth' }); }, still ? 0 : 420);
+  }
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && now >= 0) { const b = els[now], back = tray.contains(document.activeElement); toggle(now); if (back) b.focus(); } });
+  root.addEventListener('pointermove', (e) => { if (still || e.pointerType !== 'mouse') return; for (const b of els) { const r = b.getBoundingClientRect(), x = clamp1((e.clientX - r.left) / r.width * 2 - 1), y = clamp1((e.clientY - r.top) / r.height * 2 - 1), on = b.matches(':hover'); b.style.transform = on ? `rotateY(${(x * 5).toFixed(1)}deg) rotateX(${(-y * 4).toFixed(1)}deg)` : ''; } }, { passive: true }); root.addEventListener('pointerleave', () => els.forEach((b) => { b.style.transform = ''; }));
+  let done = false; async function ready() { if (done) return; done = true; for (const im of root.querySelectorAll('img[data-src]')) im.src = im.dataset.src; for (const c of root.querySelectorAll('canvas[data-pic]')) { if (stage) { await stage.card(c.dataset.pic, c); redraw(); } else c.remove(); await new Promise(requestAnimationFrame); } }
+  return { ready };
 }
+const clamp1 = (v) => Math.max(-1, Math.min(1, v));

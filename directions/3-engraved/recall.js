@@ -10,12 +10,13 @@ const ASKS = [
   ['Book the place from that page I saw yesterday', 'A quiet cabin near the lake', 'cabins.example'],
   ['Write to the author of that page I saw yesterday', 'Notes on learning to draw', 'ines-sketches.example'],
 ];
-export function recall({ keys, isOn, still }) {
-  const $ = (s) => document.querySelector(s), chat = $('#chat'), thread = $('.thread'), written = $('.written'), pen = $('.pen'), send = $('.send'), doug = $('.stamp img'), say = $('#chat .hid');
-  let at = 0, last = -1, text = '', job = 0, busy = false, happy = 0; const tapKey = (i, held = 150) => { keys[i].goal = 1; clearTimeout(keys[i].t); if (held) keys[i].t = setTimeout(() => { keys[i].goal = 0; }, held); };
+export function recall({ keys, shown, still, wake }) {
+  const $ = (s) => document.querySelector(s), chat = $('#chat'), thread = $('.thread'), written = $('.written'), pen = $('.pen'), send = $('.send'), doug = $('.doug'), say = $('#chat .hid');
+  let at = 0, last = -1, text = '', job = 0, busy = false, happy = 0; const chatOn = () => shown(chat, 0.45), askOn = () => shown($('#ask'), 0.7);
+  const tapKey = (i, held = 150) => { keys[i].goal = 1; wake(); clearTimeout(keys[i].t); if (held) keys[i].t = setTimeout(() => { keys[i].goal = 0; wake(); }, held); };
   const look = (n) => { const src = `../_shared/doug/${n}.svg`; if (!doug.src.endsWith(n + '.svg')) doug.src = src; };
   for (const n of ['left', 'right', 'happy']) new Image().src = `../_shared/doug/${n}.svg`;
-  addEventListener('pointermove', (e) => { if (!isOn('recall') || performance.now() < happy) return; const r = doug.getBoundingClientRect(), d = e.clientX - r.left - r.width / 2; look(d < -r.width ? 'left' : d > r.width ? 'right' : 'ahead'); }, { passive: true });
+  addEventListener('pointermove', (e) => { if (performance.now() < happy || !chatOn()) return; const r = doug.getBoundingClientRect(), d = e.clientX - r.left - r.width / 2; look(d < -r.width ? 'left' : d > r.width ? 'right' : 'ahead'); }, { passive: true });
   const add = (t, me) => { const li = document.createElement('li'); li.textContent = t; if (me) li.className = 'me'; li.classList.add('new'); thread.append(li); while (thread.children.length > 5) thread.firstChild.remove(); };
   add('That walk was a good idea.'); add('Right? We should do it more often.', true); add(TALK[0][0]);
   function write() {
@@ -24,10 +25,10 @@ export function recall({ keys, isOn, still }) {
     const step = (t) => { if (my !== job) return; const n = Math.min(text.length, Math.ceil((t - t0) / 1000 * 170)); written.innerHTML = '<u></u><s></s>'; const [u, s] = written.children; u.textContent = text.slice(0, n); s.textContent = text.slice(n); const r = [...u.getClientRects()].pop(), b = box.getBoundingClientRect(); if (r) pen.style.transform = `translate(${r.right - b.left}px, ${r.bottom - b.top - r.height * 0.18}px)`; n < text.length ? requestAnimationFrame(step) : pen.classList.remove('w'); }; requestAnimationFrame(step);
   }
   send.addEventListener('click', () => { if (send.disabled) return; job++; pen.classList.remove('w'); add(text, true); written.textContent = ''; text = ''; send.disabled = true; at = (at + 1) % TALK.length; last = -1; busy = true; setTimeout(() => { add(TALK[at][0]); busy = false; }, 850); });
-  $('#option').addEventListener('pointerdown', () => tapKey(0, 0)); addEventListener('pointerup', () => { keys[0].goal = 0; }); $('#option').addEventListener('click', () => { tapKey(0); write(); });
+  $('#option').addEventListener('pointerdown', () => tapKey(0, 0)); addEventListener('pointerup', () => { if (keys[0].goal) { keys[0].goal = 0; wake(); } }); $('#option').addEventListener('click', () => { tapKey(0); write(); });
   let alone = false; // the visitor's own key: a tap of Option on its own, not a shortcut
-  addEventListener('keydown', (e) => { if (e.key === 'Alt') { if (!e.repeat) { alone = true; if (isOn('recall')) { keys[0].goal = 1; e.preventDefault(); } } } else alone = false; });
-  addEventListener('keyup', (e) => { if (e.key !== 'Alt') return; keys[0].goal = 0; if (alone && isOn('recall')) { e.preventDefault(); write(); } alone = false; }); addEventListener('blur', () => { keys[0].goal = 0; alone = false; });
+  addEventListener('keydown', (e) => { if (e.key === 'Alt') { if (!e.repeat) { alone = true; if (chatOn()) { keys[0].goal = 1; e.preventDefault(); } } } else alone = false; });
+  addEventListener('keyup', (e) => { if (e.key !== 'Alt') return; keys[0].goal = 0; if (alone && chatOn()) { e.preventDefault(); write(); } alone = false; }); addEventListener('blur', () => { keys[0].goal = 0; alone = false; });
 
   // Tab Tab
   const prompt = $('.prompt'), tell = $('#ask .hid'), PHRASE = /that page i saw yesterday/i; let n = 0, first = 0, wait = 0, typing = 0, found = false;
@@ -35,11 +36,11 @@ export function recall({ keys, isOn, still }) {
   function find() { typing++; const [t, title, host] = ASKS[n % ASKS.length]; let now = prompt.textContent; if (!PHRASE.test(now)) now = t; const [a, b] = now.split(PHRASE); prompt.textContent = a; const s = document.createElement('span'); s.className = 'link'; s.contentEditable = 'false'; s.innerHTML = '<b></b><span></span>'; s.firstChild.textContent = title; s.lastChild.textContent = host; prompt.append(s, b || ''); found = true; tell.textContent = `Found: ${title}, ${host}`; }
   function tap() { tapKey(1); const t = performance.now(); if (found) { n++; type(); first = 0; return true; } if (t - first < 650) { first = 0; find(); return true; } first = t; return false; }
   $('#tab').addEventListener('click', tap);
-  const onward = () => { const all = [...document.querySelectorAll('a[href], button:not(:disabled), [contenteditable]')].filter((e) => !e.closest('dialog')), i = all.indexOf(prompt); all[i + 1]?.focus(); };
+  const onward = () => { const all = [...document.querySelectorAll('a[href], button:not(:disabled), [contenteditable]')].filter((e) => e.checkVisibility({ visibilityProperty: true })), i = all.indexOf(prompt); all[i + 1]?.focus(); };
   addEventListener('keydown', (e) => { // one Tab still moves on: only a second one, quickly after, asks for the page
-    if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || !isOn('recall-page') || found || document.querySelector('dialog[open]')) return; const f = document.activeElement; if (f !== document.body && f !== prompt) return;
+    if (e.key !== 'Tab' || e.shiftKey || e.altKey || e.metaKey || e.ctrlKey || !askOn() || found) return; const f = document.activeElement; if (f !== document.body && f !== prompt) return;
     e.preventDefault(); if (e.repeat) return; clearTimeout(wait); if (!tap()) wait = setTimeout(onward, 660);
   });
   prompt.addEventListener('keydown', (e) => { if (e.key === 'Escape') prompt.blur(); }); type(true);
-  return { enter: () => { if (!found && !still) type(); } };
+  if (!still) { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); if (!found) type(); } }, { threshold: 0.6 }); o.observe($('#ask')); }
 }

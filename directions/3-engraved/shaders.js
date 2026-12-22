@@ -1,8 +1,9 @@
 // Every line on this page is one idea: a phase that counts lines across the plate, and a box filter that asks how much of a pixel the line covers.
 // The filter is exact at any size, so lines never shimmer: when they get finer than a pixel they become an even tone.
+// R: window, C: canvas, Y0: where the canvas lies in the page. All places are places in the page.
 export const HEAD = `#version 300 es
 precision highp float; precision highp sampler2D;
-uniform vec2 R, C; uniform float D, Y0; uniform vec4 W0; uniform sampler2D wave; // R: window, C: canvas, Y0: where the canvas lies in the page. All places are places in the page. uniform float veil;
+uniform vec2 R, C; uniform float D, Y0; uniform vec4 W0; uniform sampler2D wave; uniform float veil;
 #define PI 3.14159265
 vec2 px(){ return vec2(gl_FragCoord.x, C.y*D - gl_FragCoord.y)/D + vec2(0., Y0); }
 float I(float x, float w){ float n = floor(x+.5); return n*w + clamp(x-n, -.5*w, .5*w); }

@@ -1,6 +1,6 @@
 import { U, V3, clamp, ss, mix, start, scene, compile, onPlane, View, THREE } from './core.js';
 import { crowd, bowl, floor, beams, sign, SIGN } from './arena.js';
-import { him } from './him.js';
+import { him, HIM } from './him.js';
 import { columns, pieces, EYE, PIC } from './journey.js';
 import { recall } from './recall.js';
 import { work, opener } from './work.js';
@@ -21,7 +21,7 @@ boot().catch((e) => { console.warn('No 3D:', e.message); root.classList.add('fla
 
 async function boot() {
   start(); await Promise.all([document.fonts.load('800 100px Anybody', 'Lucas'), document.fonts.load('800 100px Anybody', '2')]);
-  const man = await him(), hall = bowl(), people = crowd(), light = beams(), name = sign('Lucas Duys'), ground = floor(man.t, name), cols = columns(), pic = await pieces(); let files = null;
+  const man = await him(), hall = bowl(), people = crowd(), light = beams(), name = sign('Lucas Duys'), ground = floor(name), cols = columns(), pic = await pieces(); let files = null;
   const all = [...scene.children], show = (...a) => { for (const o of all) o.visible = a.includes(o); };
   const crowdSet = [people.body, people.L, people.Mi, hall, ground.hall];
   const view = (n, o) => new View($(`[data-view="${n}"]`), { name: n, ...o });
@@ -30,12 +30,14 @@ async function boot() {
     view('hero', { set: [...crowdSet, ground.stage, man.g, name.root, ...light.list], wave: true,
       fit(v) { const tall = v.w < v.h, h = $('.hero h1'), f = parseFloat(getComputedStyle(h).fontSize), k = f / SIGN.px, H = v.canvas.getBoundingClientRect(), r = h.getBoundingClientRect(), base = r.top - H.top + r.height / 2 + f * 0.345, x = r.left - H.left - SIGN.x * k; v.tall = tall;
         v.eye = tall ? [-0.30, 2.25, 6.0] : [-1.42, 2.25, 4.85]; v.cam.fov = tall ? 34 : 30; const edge = -Math.atan((v.eye[1] - 1.2) / (v.eye[2] - LEDGE)), off = Math.atan((0.5 - (base + f * 0.022) / v.h) * 2 * Math.tan(v.cam.fov * Math.PI / 360)); v.pitch = Math.tan(edge - off); // the edge of the stage runs right under his name
-        v.look(v, 0, 0, 0); v.use(); const y = base - SIGN.y * k, a = onPlane(x, y, LEDGE), b = onPlane(x + SIGN.W * k, y, LEDGE); name.fit(a, b.x - a.x); },
-      look(v, px, py, out) { const [x, y, z] = v.eye; aim(v.cam, x + px * 0.09, y - py * 0.03 + out * 0.25, z - out * 0.5, x + px * 0.03, y + v.pitch * 14.85 + out * 0.2, z - 14.85); },
-      tick(v, dt) { const t = v.t, a = t - 0.15; U.uOn.value = clamp((t - 0.05) / 1.3); U.uOff.value = 0; U.uTwo.value = 0; U.uAmb.value = 1; U.uSign.value = clamp(a / 0.05) * (a < 0.75 ? (Math.sin(a * 61) * Math.sin(a * 23) > -0.12 ? 0.9 : 0.12) : 1); light.tick(t, U.uOn.value); man.u.uBr.value = Math.sin(t * 1.35); ground.u.uMan.value = 1; } }),
+        v.look(v, 0, 0, 0); v.use(); const y = base - SIGN.y * k, a = onPlane(x, y, LEDGE), b = onPlane(x + SIGN.W * k, y, LEDGE); name.fit(a, b.x - a.x);
+        // he stands close to us, as large as in the photo; the lower edge of the picture cuts him off at the hips
+        const wi = tall ? v.w * 0.98 : Math.min(v.h * 0.725, v.w * 0.38), cx = tall ? v.w * 0.60 : v.w * 0.805, d = v.h / (2 * Math.tan(v.cam.fov * Math.PI / 360)) / (wi * HIM.wide / 0.56), z = v.eye[2] - d, low = tall ? base - f * 0.95 : v.h, l = onPlane(cx - wi / 2, low - wi * HIM.hem, z), r2 = onPlane(cx + wi / 2, low - wi * HIM.hem, z); man.g.position.set((l.x + r2.x) / 2, l.y, z); man.g.scale.setScalar(r2.x - l.x); },
+      look(v, px, py, out) { const [x, y, z] = v.eye; aim(v.cam, x + px * 0.028, y - py * 0.012 + out * 0.10, z - out * 0.14, x - px * 0.5, y + v.pitch * 14.85 + py * 0.2 + out * 0.1, z - 14.85); },
+      tick(v, dt) { const t = v.t, a = t - 0.15; U.uOn.value = clamp((t - 0.05) / 1.3); U.uOff.value = 0; U.uTwo.value = 0; U.uAmb.value = 1; U.uSign.value = clamp(a / 0.05) * (a < 0.75 ? (Math.sin(a * 61) * Math.sin(a * 23) > -0.12 ? 0.9 : 0.12) : 1); light.tick(t, U.uOn.value); man.u.uBr.value = Math.sin(t * 1.35); } }),
     view('two', { set: crowdSet, wave: true, vig: 0.8,
       fit(v) { v.cam.fov = 27; }, look(v, px, py, out) { aim(v.cam, 5 + px * 0.8, 8.8 - py * 0.4, -44 + out * 3, 8.8, 8.6, -109); },
-      tick(v) { const t = v.t, k = ss(0.5, 2.0, t); U.uOn.value = 1; U.uOff.value = k; U.uTwo.value = ss(0.5, 1.2, t); U.uAmb.value = 1; U.uSign.value = 0; } }),
+      tick(v) { const t = v.t, k = ss(0.25, 1.0, t); U.uOn.value = 1; U.uOff.value = k; U.uTwo.value = ss(0.3, 0.8, t); U.uAmb.value = 1; U.uSign.value = 0; } }),
     view('seventy', { set: [...cols.all, ground.hall], vig: 0.7,
       fit(v) { v.cam.fov = 26; }, look(v, px, py) { aim(v.cam, 3.2 + px * 1.4, 5.0 - py * 0.6, -21.5, 0.75, 5.3, -58); },
       tick(v) { U.uOn.value = 0; U.uAmb.value = 0.5; cols.k.uGrow.value = clamp(v.t / 1.5); cols.k.uSq.value = 1; } }),
@@ -63,7 +65,7 @@ async function boot() {
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = V3(), o = V3(), d = V3();
   addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; moved = t; }, { passive: true }); addEventListener('pointerdown', (e) => { mx = e.clientX; my = e.clientY; moved = t; for (const v of views) if (v.wave && v.on) touch(v, true); }, { passive: true });
   function touch(v, force) { const r = v.canvas.getBoundingClientRect(), x = (mx - r.left) / r.width, y = (my - r.top) / r.height; if (x < 0 || x > 1 || y < 0 || y > 1) return false; ndc.set(x * 2 - 1, 1 - y * 2); ray.setFromCamera(ndc, v.cam); o.copy(ray.ray.origin); d.copy(ray.ray.direction); for (let i = 0, k = 2; i < 100; i++, k += 1.7) { hit.copy(o).addScaledVector(d, k); const q = hit.z > -78 ? Math.abs(hit.x) : Math.hypot(hit.x, hit.z + 78); if ((q > 27 && hit.y < 1.6 + (q - 27) * 0.62 + (q > 42 ? 2 : 0)) || q > 58 || hit.y < 0) break; }
-    if (force || (hit.distanceTo(v.last || o) > 5 && v.t - (v.ripT || -1) > 0.16)) { v.ripT = v.t; v.last = hit.clone(); v.rip[v.ripI = ((v.ripI || 0) + 1) % 8].set(hit.x, hit.y, hit.z, v.t); } return true; }
+    if (v.name === 'two' && t - moved > 0.3) return true; if (force || (hit.distanceTo(v.last || o) > 5 && v.t - (v.ripT || -1) > 0.16)) { v.ripT = v.t; v.last = hit.clone(); v.rip[v.ripI = ((v.ripI || 0) + 1) % 8].set(hit.x, hit.y, hit.z, v.t); } return true; }
 
   const slow = []; let pace = 0, run = 0;
   function tick(now) {
@@ -71,7 +73,7 @@ async function boot() {
     if (raw > 0 && raw < 100) { slow.push(raw); if (slow.length > 90) { const m = slow.sort((a, b) => a - b)[45]; slow.length = 0; if (m > 13 && q > 0.6 && t > 3) { if (++pace > 1) { pace = 0; q -= 0.15; fit(); } } else pace = 0; } }
     for (const v of views) { if (!v.on || v.done || !v.x) continue; if (!v.seen) { if (!still && !inView(v.canvas, v.start ?? v.need ?? 0.35) && v.name !== 'hero') { if (v.name !== 'folders') { v.t = 0; } } else v.seen = 1; } any = true; v.t = still ? 30 : v.seen ? v.t + dt : 0; if (still) v.p = 1;
       const r = v.canvas.getBoundingClientRect(), inside = mx >= r.left && mx <= r.right && my >= r.top && my <= r.bottom, gx = inside ? (mx - r.left) / r.width * 2 - 1 : 0, gy = inside ? (my - r.top) / r.height * 2 - 1 : 0; v.px = (v.px || 0) + (gx - (v.px || 0)) * e(4); v.py = (v.py || 0) + (gy - (v.py || 0)) * e(4);
-      const h = v.wave && !still && moved > 0 && touch(v, false); v.ptrA += ((h ? 1 : 0) - v.ptrA) * e(5); if (h) v.ptr.lerp(hit, e(10)); U.uPtr.value.copy(v.ptr); U.uPtrA.value = v.ptrA; U.uRip.value = v.rip; U.uT.value = v.t;
+      const h = v.wave && !still && moved > 0 && touch(v, false); v.ptrA += ((h && (v.name !== 'two' || t - moved < 0.5) ? 1 : 0) - v.ptrA) * e(5); if (h) v.ptr.lerp(hit, e(10)); U.uPtr.value.copy(v.ptr); U.uPtrA.value = v.ptrA; U.uRip.value = v.rip; U.uT.value = v.t;
       v.tick(v, dt); if (v.done) continue; v.look(v, v.px, v.py, clamp(-r.top / r.height)); v.cam.updateProjectionMatrix(); v.cam.updateMatrixWorld(); show(...v.set); v.use(); if (v.name === 'folders') files?.pin(); v.draw(); }
     if (blueOn) { water.draw(still ? 20 : t + 20); any = true; }
     run = any && !still ? requestAnimationFrame(tick) : 0; if (!run) last = 0;

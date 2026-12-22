@@ -109,11 +109,11 @@ void main(){ vec2 p = px(); float in0 = inBox(p, sheet), sh = shadow(p, sheet, u
   vec2 cell = area.zw/grid, c = (p - area.xy)/cell; vec2 id = floor(c), d = (fract(c)-.5)*cell; float e = 6.*u; vec2 mid = area.xy + (id+.5)*cell;
   float gx = press(mid + vec2(e,0)) - press(mid - vec2(e,0)), gy = press(mid + vec2(0,e)) - press(mid - vec2(0,e)), an = clamp((gx+gy)*2.6, -1.5, 1.5); d = mat2(cos(an), -sin(an), sin(an), cos(an))*d;
   bool ok = id.x >= 0. && id.y >= 0. && id.x < grid.x && id.y < grid.y;
-  vec2 q0 = p - (area.xy + (pick + vec2(1.5, .5))*cell); float clear = strike > 0. ? sat(1. - ss(2.0, 3.1, max(abs(q0.x)/cell.x*.95, abs(q0.y)/cell.y)*1.))*strike : 0.;
+  vec2 q0 = p - (area.xy + (pick + vec2(2., .5))*cell); float cw = min(cell.x, cell.y), clear = strike > 0. ? sat(1. - ss(2.4, 2.9, max(abs(q0.x)/cw*.72, abs(q0.y)/cw)))*strike : 0.;
   float hl = .33*cell.y, th = thick*(1.-.5*pow(sat(abs(d.y)/hl), 2.)), m = ok ? sat((hl-abs(d.y))*D+.5)*sat((th-abs(d.x))*D+.5)*min(1., th*2.*D)*(1.-clear) : 0.;
   vec3 col = mix(paper, ink, m);
   // my co-founder and me: two strokes, struck in red
-  for (int k = 0; k < 2; k++) if (strike > 0.) { float z = mix(9., 1., 1.-pow(1.-strike, 3.)); vec2 q = q0 - vec2((float(k)-.5)*1.7*cell.x, 0.), hs = vec2(.40*cell.x, 1.55*cell.y)*z; float t2 = hs.x*(1.-.5*pow(sat(abs(q.y)/hs.y), 2.)); col = mix(col, seal, sat((hs.y-abs(q.y))*D+.5)*sat((t2-abs(q.x))*D+.5)*ss(0., .5, strike)); }
+  for (int k = 0; k < 2; k++) if (strike > 0.) { float z = mix(9., 1., 1.-pow(1.-strike, 3.)); vec2 q = q0 - vec2((float(k)-.5)*3.*cw, 0.), hs = vec2(.52*cw, 1.9*cw)*z; float t2 = hs.x*(1.-.5*pow(sat(abs(q.y)/hs.y), 2.)); col = mix(col, seal, sat((hs.y-abs(q.y))*D+.5)*sat((t2-abs(q.x))*D+.5)*ss(0., .5, strike)); }
   lay(vec4(col*in0, in0 + sh)); }`;
 
 // A medal, ruled by machine: straight lines pushed aside by the height of the relief
@@ -149,10 +149,10 @@ void main(){ vec2 p = px(); float wv = press(p)*3.4*u, W = x1 - x0, x = (p.x - x
 
 // A photograph on paper: first only lines, then the lines fill with its colours
 export const PRINT = SHEET + `
-uniform sampler2D photo; uniform vec4 sheet, area; uniform float flood, rows, u, lens, shade; uniform vec3 paper, ink, eye;
+uniform sampler2D photo; uniform vec4 sheet, area; uniform float flood, rows, u, lens, shade, cut; uniform vec3 paper, ink, eye;
 void main(){ vec2 p = px(), uv = (p - area.xy)/area.zw; float in0 = inBox(p, sheet), im = inBox(p, area), sh = shadow(p, sheet, u)*(1.-in0)*shade;
   vec2 cu = clamp(uv, 0., 1.); float lo = dot(textureLod(photo, cu, 4.5).rgb, vec3(.3,.55,.15)), li = dot(textureLod(photo, cu, .6).rgb, vec3(.3,.55,.15)), v = clamp(li*.84 + (li-lo)*.95 + .02, .03, .90);
-  float ph = uv.y*rows - (lo-.5)*3.2 - press(p)*1.6, g = grad(ph), L = rule(ph, v, g), ph2 = (uv.x*area.z/area.w*.8 + uv.y*.6)*rows - (lo-.5)*3., dk = ss(.36, .06, v); L *= 1.-rule(ph2, dk*.5, grad(ph2));
+  float ph = uv.y*rows - (lo-.5)*3.2 - press(p)*1.6, g = grad(ph); v = mix(1., v, ss(0., 1., cut*1.8 - .8*uv.x)); float L = rule(ph, v, g), ph2 = (uv.x*area.z/area.w*.8 + uv.y*.6)*rows - (lo-.5)*3., dk = ss(.36, .06, v); L *= 1.-rule(ph2, dk*.5, grad(ph2));
   float f = clamp(flood*1.7 - .7*uv.x + lens*1.3*exp(-pow(length(p - eye.xy)/(eye.z), 4.)), 0., 1.); f = f*f*(3.-2.*f);
   vec3 col = mix(mix(ink, paper, L), texture(photo, cu).rgb, rule(ph + .5, f, g)); col = mix(paper, col, im); lay(vec4(col*in0, in0 + sh)); }`;
 

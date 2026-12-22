@@ -11,6 +11,7 @@ export function route(pts, d, r0, step) {
   } out.push([x, y]); return out;
 }
 // round a circle: straight down, a small bend, along the circle, a small bend, straight on. Every rule keeps its distance.
+export const across = (pts, [cx, cy, R], y0, d) => part(pts.map(([x, y]) => [y, x]), [cy, cx, R], y0, -d).map(([y, x]) => [x, y]); // the same for a thread that runs from left to right
 export function part(pts, [cx, cy, R], x0, d) {
   const s = d <= 0 ? -1 : 1, k = Math.abs(d), f = R * 0.28, yf = Math.sqrt((R + f) ** 2 - f * f), yt = yf * (R + k) / (R + f), near = ([x, y]) => Math.abs(x - x0 - d) < 1 && Math.abs(y - cy) < yf + 20; return pts.flatMap((p, i) => { const q = pts[i + 1]; return q && near(p) && near(q) ? [0, 1, 2, 3, 4].map((j) => [p[0] + (q[0] - p[0]) * j / 5, p[1] + (q[1] - p[1]) * j / 5]) : [p]; }).map(([x, y]) => { const Y = Math.abs(y - cy); if (Math.abs(x - x0 - d) > 1 || Y > yf) return [x, y]; return [x0 + s * (Y < yt ? Math.sqrt((R + k) ** 2 - Y * Y) : f - Math.sqrt(Math.max(0, (f - k) ** 2 - (yf - Y) ** 2))), y]; });
 }

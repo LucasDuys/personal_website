@@ -43,7 +43,7 @@ export async function pieces() {
     uniform sampler2D t; uniform vec3 uE, uC; uniform vec2 uW; uniform float uHit; varying vec3 w; varying vec2 q; varying vec4 r, d; varying float s;
     void main(){ vec3 ray = w - uE; ray *= (uC.z - uE.z)/ray.z; vec3 on = uE + ray - uC; vec2 uv = vec2(on.x/uW.x + .5, on.y/uW.y + .5); // the photo is thrown from one eye onto whatever hangs there
       vec3 c = texture2D(t, uv).rgb; vec2 cell = uv*vec2(1108., 708.)*.5; float fw = fwidth(cell.x) + fwidth(cell.y); vec2 f = fract(cell)-.5; float dotm = smoothstep(.46, .30, length(f)); c = mix(c, c*dotm*1.9, smoothstep(.55, .16, fw)*.85);
-      vec2 e = min(q, 1.-q)*r.zw*uW*d.x; float ed = min(e.x, e.y); c += SAF*smoothstep(.02 + fwidth(ed), .02, ed)*(1.-uHit)*.25; c += SAF*1.6*(1.-s); if (!gl_FrontFacing) c = MID*.5; gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.visible = false; scene.add(m);
+      vec2 e = min(q, 1.-q)*r.zw*uW*d.x; float ed = min(e.x, e.y); c += POW*smoothstep(.02 + fwidth(ed), .02, ed)*(1.-uHit)*.18; c += POW*1.2*(1.-s); if (!gl_FrontFacing) c = MID*.5; gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.visible = false; scene.add(m);
 
   // one light at the left; it splits and splits again, and every one of the 500 ends carries a light
   const ROOT = V3(-15.5, 7.2, -58), SEG = 46, V = N * (SEG + 1) * 2, P = new Float32Array(V * 3), B = new Float32Array(V * 4), idx = new Uint32Array(N * SEG * 6), sum = new Map(); let vi = 0, ii = 0;

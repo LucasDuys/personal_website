@@ -14,7 +14,9 @@ FIRST RULE (Lucas 22 Dec 15:10): reading effortless. Words fixed on the left, ob
 Files: gl.js (renderer, springs, shadows, paper, HTML on 3D), things.js (folder, band, slips, fan, tower, keys, screen), recall.js (chat and prompt logic), main.js (steps, layout, pointer, loop).
 Test script: ~/CLAUDE-SESSIONS-2026-12-22/personal-site/work/2-folders/one.mjs
 
+Test scripts (in work/2-folders): one.mjs (actions and shots), burst.mjs (frames during one hand-over), trans.sh (several), join.sh.
+
 ## State
-- done: gl.js, things.js, recall.js, HTML, CSS
-- open: main.js being rewritten for the nine-step structure
-- next: main.js, then shot.mjs with 20 stops, phone, reduced motion, fps
+- done: all nine steps at 2560 (opening, Antler, TU/e, Cape, stage, Recall option, Recall tab, work, contact), fixed text place, menu, slips, fan, tower, prints, chat, prompt, folders that fan and open
+- open: check hand-overs 1-2 to 7-8, tug on the shut folder, print flick, Tab Tab with a real keyboard, phone 390, reduced motion, 20-stop test, fps, page weight
+- next: ./trans.sh, then the list above in order

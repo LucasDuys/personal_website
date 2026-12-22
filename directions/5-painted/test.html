@@ -1,0 +1,9 @@
+<!doctype html><link rel=icon href=data:,><style>body{margin:0;background:#000}canvas{display:block}</style><canvas></canvas><script type="module">
+import {coat,Paint,load,hex,rng,STRIDE} from './paint.js';
+const q=new URLSearchParams(location.search),c=document.querySelector('canvas');c.width=innerWidth;c.height=innerHeight;
+const P=new Paint(c,1),name=q.get('n')||'back',L=await load(name);const b=P.batch(L.data);const sdf=L.img&&P.imageTex(L.img);
+const T=+(q.get('t')||9),H=+(q.get('h')||innerHeight*1.25),x=+(q.get('x')||(innerWidth-H*L.aspect)/2),y=+(q.get('y')||20);
+P.rim=[0,innerHeight-104,60,14];const g=coat(innerWidth,innerHeight,'#'+(q.get('bg')||'D9484A'),{seed:+(q.get('sd')||4)});
+const G=P.batch(g.data);let t0=performance.now();P.clear(0,hex('#EADFCB'));P.draw(0,G);P.draw(0,b,{t:T,x,y,s:H,sdf,sbox:[0,0,L.aspect,1]});P.present(0,-.7,.7);P.gl.finish();document.title=(performance.now()-t0).toFixed(1);
+window.bench=()=>{const px=new Uint8Array(4);let t=performance.now();for(let i=0;i<20;i++){P.clear(0,hex('#EADFCB'));P.draw(0,G);P.draw(0,b,{t:T,x,y,s:H,sdf,sbox:[0,0,L.aspect,1]});P.present(0,-.7,.7)}P.gl.readPixels(0,0,1,1,P.gl.RGBA,P.gl.UNSIGNED_BYTE,px);return (performance.now()-t)/20};window.ready=1;
+</script>

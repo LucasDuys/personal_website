@@ -1,0 +1,88 @@
+<!doctype html><meta charset="utf-8"><title>bake</title>
+<!-- Turns the cut-out photos into engraving plates: tone, outlines (distance fields), relief height, and the strand lines of the hair.
+     Run once with bake.mjs. The site only loads the results in ../assets. -->
+<script type="module">
+const FIGS = {
+  back: { src: 'back-cut', hair: [[190,-10],[570,-10],[560,215],[505,262],[440,290],[330,285],[296,215],[262,175],[190,190]], skinCut: 70,
+    seams: [[[128,470],[150,620],[168,820],[176,1060]],[[610,560],[660,760],[715,960],[735,1060]]], crop: [205, 0, 360, 300], hf: 74 },
+  talk: { src: 'talk-cut', hair: [[60,-10],[370,-10],[372,120],[330,138],[300,118],[232,150],[205,190],[178,150],[158,205],[165,235],[128,290],[60,210]], skinCut: 999,
+    seams: [[[60,440],[150,430],[215,520],[262,610]],[[60,560],[130,690],[190,750],[245,775]],[[262,610],[320,690]]], crop: [70, 0, 310, 285], hf: 74 },
+  portrait: { src: 'portrait-cut', scale: 0.7855, hair: [[270,-10],[790,-10],[800,330],[720,420],[700,520],[672,505],[694,430],[690,330],[660,240],[600,195],[520,190],[455,215],[400,232],[392,330],[388,385],[345,350],[270,250]], skinCut: 999,
+    seams: [[[125,800],[215,1010],[245,1180]],[[960,890],[830,1010],[770,1180]]], crop: [285, 0, 500, 530], hf: 82 },
+};
+const cv = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+function blur(src, w, h, s) { // gaussian by three box passes
+  if (s < 0.3) return src.slice(); let a = Float32Array.from(src), b = new Float32Array(w * h); const r = Math.max(1, Math.round(Math.sqrt(s * s * 12 / 3 + 1) / 2 - 0.5));
+  for (let k = 0; k < 3; k++) {
+    for (let y = 0; y < h; y++) { let sum = 0; for (let i = -r; i <= r; i++) sum += a[y * w + clamp(i, 0, w - 1)]; for (let x = 0; x < w; x++) { b[y * w + x] = sum / (2 * r + 1); sum += a[y * w + Math.min(w - 1, x + r + 1)] - a[y * w + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let sum = 0; for (let i = -r; i <= r; i++) sum += b[clamp(i, 0, h - 1) * w + x]; for (let y = 0; y < h; y++) { a[y * w + x] = sum / (2 * r + 1); sum += b[Math.min(h - 1, y + r + 1) * w + x] - b[Math.max(0, y - r) * w + x]; } }
+  } return a;
+}
+const mblur = (v, m, w, h, s) => { const n = blur(v.map((x, i) => x * m[i]), w, h, s), d = blur(m, w, h, s); return n.map((x, i) => x / (d[i] + 1e-4)); };
+function edt(bin, w, h) { // distance to nearest true cell
+  const INF = 1e9, f = new Float64Array(w * h).map((_, i) => bin[i] ? 0 : INF), n = Math.max(w, h), d = new Float64Array(n), v = new Int32Array(n), z = new Float64Array(n + 1), g = new Float64Array(n);
+  const run = (len, get, set) => { for (let i = 0; i < len; i++) g[i] = get(i); let k = 0; v[0] = 0; z[0] = -INF; z[1] = INF; for (let q = 1; q < len; q++) { let s; do { const p = v[k]; s = ((g[q] + q * q) - (g[p] + p * p)) / (2 * q - 2 * p); } while (s <= z[k] && --k > -1); k++; v[k] = q; z[k] = s; z[k + 1] = INF; } k = 0; for (let q = 0; q < len; q++) { while (z[k + 1] < q) k++; d[q] = (q - v[k]) ** 2 + g[v[k]]; } for (let q = 0; q < len; q++) set(q, d[q]); };
+  for (let x = 0; x < w; x++) run(h, (i) => f[i * w + x], (i, q) => { f[i * w + x] = q; }); for (let y = 0; y < h; y++) run(w, (i) => f[y * w + i], (i, q) => { f[y * w + i] = q; });
+  return Float32Array.from(f, Math.sqrt);
+}
+const sdf = (soft, w, h) => { const a = edt(soft.map((v) => v > 0.5 ? 0 : 1), w, h), b = edt(soft.map((v) => v > 0.5 ? 1 : 0), w, h); return a.map((v, i) => { const e = soft[i] - 0.5; return v > 0 ? v - 0.5 + (v < 1.5 ? e * 0.5 : 0) : -(b[i] - 0.5) + (b[i] < 1.5 ? e * 0.5 : 0); }); };
+const png = (arr, w, h) => { const c = cv(w, h), x = c.getContext('2d'), im = x.createImageData(w, h); for (let i = 0; i < w * h; i++) { const v = clamp(arr[i]) * 255; im.data[i * 4] = im.data[i * 4 + 1] = im.data[i * 4 + 2] = Math.round(v); im.data[i * 4 + 3] = 255; } x.putImageData(im, 0, 0); return c.toDataURL('image/png').split(',')[1]; };
+const down = (a, w, h, k) => { const W = Math.ceil(w / k), H = Math.ceil(h / k), o = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { let s = 0, n = 0; for (let j = 0; j < k; j++) for (let i = 0; i < k; i++) { const X = Math.min(w - 1, x * k + i), Y = Math.min(h - 1, y * k + j); s += a[Y * w + X]; n++; } o[y * W + x] = s / n; } return [o, W, H]; };
+
+// Evenly spaced lines along a direction field, with natural forks where the field spreads (like a burin adding a line).
+function stripes(nx, ny, w, h, f, iters, lines0) {
+  const N = w * h, tau = Math.PI * 2 * f; let c = new Float32Array(N), s = new Float32Array(N);
+  for (let i = 0; i < N; i++) { c[i] = Math.cos(lines0[i]); s[i] = Math.sin(lines0[i]); }
+  const off = [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 1], [-2, -1], [-1, 2], [1, -2]], R = 3;
+  for (let it = 0; it < iters; it++) {
+    const st = it < iters * 0.6 ? R : it < iters * 0.85 ? 2 : 1;
+    for (let pass = 0; pass < 2; pass++) for (let y = 0; y < h; y++) for (let x = (y + pass) & 1; x < w; x += 2) {
+      const i = y * w + x; let cc = 0, ss = 0; const ax = nx[i], ay = ny[i];
+      for (let k = 0; k < 8; k++) { const X = x + off[k][0] * st, Y = y + off[k][1] * st; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const j = Y * w + X, g = ax * nx[j] + ay * ny[j] < 0 ? -1 : 1;
+        const om = tau * 0.5 * ((ax + g * nx[j]) * (x - X) + (ay + g * ny[j]) * (y - Y)), C = Math.cos(om), S = Math.sin(om), sj = g * s[j]; cc += c[j] * C - sj * S; ss += c[j] * S + sj * C; }
+      const l = Math.hypot(cc, ss) + 1e-6; c[i] = cc / l; s[i] = ss / l;
+    }
+  } return [c, s];
+}
+window.bake = async (name) => {
+  const F = FIGS[name], im = new Image(); im.src = '../../_shared/photos/' + F.src + '.webp'; await im.decode();
+  const k = F.scale || 1, w = Math.round(im.width * k), h = Math.round(im.height * k), c = cv(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(im, 0, 0, w, h); const d = x.getImageData(0, 0, w, h).data, N = w * h;
+  let L = new Float32Array(N), A = new Float32Array(N), sk = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; L[i] = (0.3 * r + 0.55 * g + 0.15 * b) / 255; A[i] = d[i * 4 + 3] / 255; sk[i] = r - b; }
+  // close small holes in the cut-out
+  const op = edt(A.map((v) => v > 0.5 ? 1 : 0), w, h), cl = edt(op.map((v) => v > 9 ? 1 : 0), w, h); if (name !== 'talk') for (let i = 0; i < N; i++) if (cl[i] > 9 && A[i] < 0.5) { A[i] = 1; L[i] = 0.12; }
+  A = blur(A, w, h, 1.2);
+  const M = A.map((v) => v > 0.5 ? 1 : 0);
+  const p = cv(w, h).getContext('2d'); p.fillStyle = '#fff'; p.beginPath(); F.hair.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](...q)); p.fill(); const pd = p.getImageData(0, 0, w, h).data;
+  const Lb = blur(L, w, h, 2.2); let hair = new Float32Array(N); for (let i = 0; i < N; i++) hair[i] = pd[i * 4 + 3] / 255 * M[i];
+  const skin = mblur(sk, M, w, h, 2.5), lim = F.lim ?? (name === 'back' ? 0.36 : name === 'talk' ? 0.52 : 0.47); for (let i = 0; i < N; i++) hair[i] *= 1 - sm(lim, lim + 0.07, Lb[i]) * sm(8, 26, skin[i]);
+  hair = blur(hair, w, h, 2.4).map((v) => sm(0.32, 0.68, v)); hair = blur(hair, w, h, 1.2);
+  // tone
+  const fine = mblur(L, M, w, h, 0.9), soft = mblur(L, M, w, h, 5), Ls = fine.map((v, i) => { const q = (1 - hair[i]) * (1 - sm(0.16, 0.3, soft[i])); return v * (1 - q) + soft[i] * q; }), mean = mblur(Ls, M, w, h, w * 0.045), va = mblur(Ls.map((v, i) => (v - mean[i]) ** 2), M, w, h, w * 0.06), tone = new Float32Array(N);
+  for (let i = 0; i < N; i++) { const dt = (Ls[i] - mean[i]) / (Math.sqrt(va[i]) + 0.018), g = Math.pow(clamp(Ls[i]), 0.55); tone[i] = clamp(g * 0.62 + 0.19 + 0.17 * Math.tanh(dt * 0.8) * (1 + hair[i] * 0.4)) * M[i] + (1 - M[i]) * 0.4; }
+  // extend tone past the edge so filtering never pulls in the background
+  const te = mblur(tone, M, w, h, 5); for (let i = 0; i < N; i++) if (!M[i]) tone[i] = te[i] || 0.4;
+  // relief: inflate the outline, with dips along the seams of the sleeves
+  const [m4, w4, h4] = down(M, w, h, 4), seam = cv(w4, h4).getContext('2d'); seam.strokeStyle = '#fff'; seam.lineWidth = 3; seam.lineCap = seam.lineJoin = 'round'; for (const s of F.seams) { seam.beginPath(); s.forEach((q, i) => seam[i ? 'lineTo' : 'moveTo'](q[0] / 4, q[1] / 4)); seam.stroke(); } const sd = seam.getImageData(0, 0, w4, h4).data;
+  const solve = (fix) => { const u = new Float32Array(w4 * h4); for (let it = 0; it < 900; it++) for (let pass = 0; pass < 2; pass++) for (let y = 0; y < h4; y++) for (let X = (y + pass) & 1; X < w4; X += 2) { const i = y * w4 + X; if (m4[i] < 0.5) continue; if (fix && fix[i] >= 0) { u[i] = fix[i]; continue; } const l = X ? u[i - 1] : 0, r = X < w4 - 1 ? u[i + 1] : 0, t = y ? u[i - w4] : 0, b = y < h4 - 1 ? u[i + w4] : u[i]; u[i] += 1.86 * ((l + r + t + b + 1) / 4 - u[i]); } return u; };
+  const u0 = solve(), fix = u0.map((v, i) => sd[i * 4 + 3] > 40 && m4[i] > 0.5 ? v * 0.5 : -1), u = solve(fix); let mx = 0; for (const v of u) mx = Math.max(mx, v);
+  let hh = blur(u.map((v) => Math.sqrt(Math.max(0, v) / mx)), w4, h4, 2.0);
+  const [tl4] = down(mblur(tone, M, w, h, 7), w, h, 4), [a, wl, hl] = down(hh, w4, h4, 2), [tl] = down(tl4, w4, h4, 2), bin = new Float32Array(wl * hl * 2); for (let i = 0; i < wl * hl; i++) { bin[i * 2] = a[i]; bin[i * 2 + 1] = tl[i]; }
+  // hair strands
+  const [cx, cy, cw, ch] = F.crop, S = 1000 / Math.max(cw, ch), W = Math.round(cw * S), H = Math.round(ch * S), smp = (arr, X, Y) => { X = clamp(X, 0, w - 1.001); Y = clamp(Y, 0, h - 1.001); const x0 = X | 0, y0 = Y | 0, fx = X - x0, fy = Y - y0, i = y0 * w + x0; return (arr[i] * (1 - fx) + arr[i + 1] * fx) * (1 - fy) + (arr[i + w] * (1 - fx) + arr[i + w + 1] * fx) * fy; };
+  let g = new Float32Array(W * H), hm = new Float32Array(W * H); const Lh = blur(L, w, h, 0.8), Lm = blur(L, w, h, 9); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) { g[y * W + X] = smp(Lh, cx + X / S, cy + y / S) - smp(Lm, cx + X / S, cy + y / S); hm[y * W + X] = smp(hair, cx + X / S, cy + y / S); }
+  g = blur(g, W, H, 2); let J = [0, 1, 2].map(() => new Float32Array(W * H)); for (let y = 1; y < H - 1; y++) for (let X = 1; X < W - 1; X++) { const i = y * W + X, gx = (g[i + 1] - g[i - 1]) * 60, gy = (g[i + W] - g[i - W]) * 60, e = 1 / (0.4 + Math.hypot(gx, gy)), q = hm[i]; J[0][i] = gx * gx * e * q; J[1][i] = gy * gy * e * q; J[2][i] = gx * gy * e * q; }
+  // double-angle field, sure places lead, unsure places are filled from around them; at the rim strands follow the outline
+  const hs = sdf(hm, W, H), q2x = new Float32Array(W * H), q2y = new Float32Array(W * H), wt = new Float32Array(W * H); J = J.map((v) => blur(v, W, H, 9));
+  const hsb = blur(hs, W, H, 6); for (let y = 1; y < H - 1; y++) for (let X = 1; X < W - 1; X++) { const i = y * W + X, a = J[0][i] - J[1][i], b = 2 * J[2][i], t = J[0][i] + J[1][i] + 1e-5, co = Math.hypot(a, b) / t; const ex = hsb[i + 1] - hsb[i - 1], ey = hsb[i + W] - hsb[i - W], el = ex * ex + ey * ey + 1e-6, rim = 0.5 * Math.exp(-((hs[i] / 16) ** 2)); q2x[i] = a / t * co + rim * (ex * ex - ey * ey) / el; q2y[i] = b / t * co + rim * 2 * ex * ey / el; wt[i] = co + rim; }
+  let qx = blur(q2x, W, H, 9), qy = blur(q2y, W, H, 9); const Qx = blur(q2x, W, H, 26), Qy = blur(q2y, W, H, 26), nx = new Float32Array(W * H), ny = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) { const X = qx[i] + 0.6 * Qx[i], Y = qy[i] + 0.6 * Qy[i], th = Math.atan2(Y, X) / 2; nx[i] = Math.cos(th); ny[i] = Math.sin(th); if (ny[i] < 0) { nx[i] *= -1; ny[i] *= -1; } }
+  const f = F.hf / H, ph = new Float32Array(W * H); for (let y = 0; y < H; y++) for (let X = 0; X < W; X++) ph[y * W + X] = 2 * Math.PI * f * y;
+  const [co] = stripes(nx, ny, W, H, f, 140, ph), cs = blur(co, W, H, 1.2); let am = blur(cs.map((v) => v * v), W, H, 9);
+  const hairImg = cs.map((v, i) => 0.5 + 0.5 * clamp(v / Math.sqrt(2 * am[i] + 0.02) * 1.0, -1, 1) * 0.98);
+  const [ma, mw, mh] = down(sdf(A, w, h), w, h, 2), [mb] = down(sdf(hair, w, h), w, h, 2), two = new Float32Array(mw * 2 * mh); for (let y = 0; y < mh; y++) for (let X = 0; X < mw; X++) { two[y * mw * 2 + X] = 0.5 + ma[y * mw + X] / 40; two[y * mw * 2 + mw + X] = 0.5 + mb[y * mw + X] / 40; }
+  let bs = ''; new Uint8Array(bin.buffer).forEach((v) => { bs += String.fromCharCode(v); });
+  return { w, h, wl, hl, crop: [cx / w, cy / h, cw / w, ch / h], tone: png(tone, w, h), sdf: png(two, mw * 2, mh), hair: png(hairImg, W, H), hw: W, hh: H, bin: btoa(bs), field: png(g.map((v, i) => 0.5 + 0.5 * nx[i]), W, H), height: png(hh, w4, h4) };
+};
+</script>

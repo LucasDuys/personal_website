@@ -1,0 +1,11 @@
+<!doctype html><meta charset=utf-8><body style="margin:0;background:#000"><canvas id=c style="width:100vw;height:100vh;display:block"></canvas>
+<script type=module>
+import { makeGL, image, halves } from './gl.js'; import * as S from './shaders.js';
+const q = new URLSearchParams(location.search), c = document.getElementById('c'); c.width = innerWidth; c.height = innerHeight; const G = makeGL(c), { gl, view } = G; Object.assign(view, { w: innerWidth, h: innerHeight, d: 1 });
+const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
+const meta = await (await fetch('assets/plates.json')).json(), n = q.get('f') || 'back', m = meta[n], [tone, edge, hair, form] = await Promise.all([image(G, `assets/${n}-tone.webp`), image(G, `assets/${n}-sdf.webp`), image(G, `assets/${n}-hair.webp`), halves(G, `assets/${n}.bin`, m.wl, m.hl)]);
+const wave = G.target(64, 36), draw = G.program(S.ENGRAVE), H = innerHeight * +(q.get('s') || 1.04), W = H * m.w / m.h, x = innerWidth * +(q.get('x') || .64) - W / 2, y = innerHeight - H + H * +(q.get('dy') || 0), light = q.get('paper') === '1';
+gl.viewport(0, 0, innerWidth, innerHeight);
+draw({ wave: wave.tex, mouse: [0, 0, 0], tone, edge, hair, form, box: [x, y, W, H], crop: m.crop, A: hex(light ? '#01101F' : '#2A0203'), B: hex(light ? '#B9C4B6' : '#ECE8DF'), lamp: [innerWidth * +(q.get('lx') || .3), innerHeight * +(q.get('ly') || .1), 700], rows: 200, up: +(q.get('up') || 17.5), rise: +(q.get('r') || 1), flat0: light ? 1.8 : .3, flat1: 0, bg: light ? 1.8 : .3, hf: { back: 74, talk: 74, portrait: 82 }[n], paper: light ? 1 : +(q.get('ch') || 0.0), fade: 1, focus: [x + W / 2, y + H * .4] });
+document.title = 'ok';
+</script>

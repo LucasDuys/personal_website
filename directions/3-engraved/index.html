@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucas Duys</title>
+<meta name="description" content="Lucas Duys. Building in stealth right now.">
+<meta name="theme-color" content="#2A0203">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%232A0203'/%3E%3Cpath d='M5 9q11-6 22 0M5 14q11-6 22 0M5 19q11-6 22 0M5 24q11-6 22 0' fill='none' stroke='%23ECE8DF' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/noto-serif-display.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/hanken-grotesk.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+<script type="module" src="../_shared/switch.js"></script>
+</head>
+<body data-tone="dark">
+<canvas id="plate" aria-hidden="true"></canvas>
+<div class="corners" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M1 23V1h22v4H5v18zM8 8h5l-5 5z"/></svg><svg viewBox="0 0 24 24"><path d="M1 23V1h22v4H5v18zM8 8h5l-5 5z"/></svg><svg viewBox="0 0 24 24"><path d="M1 23V1h22v4H5v18zM8 8h5l-5 5z"/></svg><svg viewBox="0 0 24 24"><path d="M1 23V1h22v4H5v18zM8 8h5l-5 5z"/></svg></div>
+<nav class="slip" aria-label="Sections"><a href="#now">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a><i aria-hidden="true"></i></nav>
+<main>
+  <section id="now" data-len="1"><div class="scene">
+    <h1 class="cut">Lucas<br>Duys.</h1>
+    <p class="mark">Building in stealth right now.</p>
+  </div></section>
+  <section id="backed" data-len="1.75"><div class="scene">
+    <h2 class="cut">2 of<br>10,000</h2>
+    <div class="facts late"><p>Backed by Antler.</p><p>2 of 10,000 applicants got backed this cohort: my co-founder and me.</p></div>
+  </div></section>
+  <section id="second" data-len="1.35"><div class="scene">
+    <h2 class="cut">2nd<br>of 70</h2>
+    <div class="facts late"><p>TU/e Contest, with Stacklink.</p><p>3,000 euros.</p></div>
+  </div></section>
+  <section id="cape" data-len="1.9"><div class="scene">
+    <h2 class="cut">500x</h2>
+    <div class="facts late">
+      <p>At Cape.io, inputs per run went from 20 to 10,000.</p>
+      <dl>
+        <div style="--a:1;--b:.1455"><dt>Seconds per run</dt><dd>55</dd><dd>about 8</dd></div>
+        <div style="--a:1;--b:.0063"><dt>Tokens per run</dt><dd>190k</dd><dd>1.2k</dd></div>
+        <div style="--a:.98"><dt>Accuracy</dt><dd>98 percent</dd></div>
+      </dl>
+    </div>
+  </div></section>
+  <section id="talk" data-len="1.2"><div class="scene"><div class="alt" role="img" aria-label="Engraving of Lucas giving a talk, microphone in hand"></div></div></section>
+  <section id="behind" data-len="1.6"><div class="scene"><div class="alt" role="img" aria-label="Photo from behind: Lucas in a black sweater, watching a speaker in a full room"></div></div></section>
+  <section id="recall" data-len="1"><div class="scene">
+    <div class="side"><h2 class="cut">Recall</h2><p class="late">A Mac app that remembers the pages and chats you see. Tap the right Option key and it writes your reply, in your own voice. You read it and press send.</p></div>
+    <button class="key" id="option" type="button" aria-label="Option key: write a reply"></button>
+    <div class="sheet" id="chat">
+      <header><h3>Mila</h3><span class="stamp"><img src="../_shared/doug/ahead.svg" alt="" width="120" height="120"></span></header>
+      <ol class="thread" aria-label="Conversation with Mila"></ol>
+      <div class="reply"><p class="written" aria-hidden="true"></p><svg class="pen" viewBox="0 0 120 120" aria-hidden="true"><path d="M2 118 9 98 104 3l13 13L22 111zM9 98l13 13"/></svg><button class="send" type="button" disabled>Send</button></div>
+      <p class="hid" aria-live="polite"></p>
+    </div>
+  </div></section>
+  <section id="recall-page" data-len="0.9"><div class="scene">
+    <div class="side"><h2 class="cut small">That page I saw yesterday</h2><p class="late">Type it in a prompt, press Tab twice, and the link is there.</p></div>
+    <button class="key wide" id="tab" type="button" aria-label="Tab key: press twice to find the page"></button>
+    <div class="sheet" id="ask"><div class="prompt" contenteditable="plaintext-only" role="textbox" aria-multiline="true" aria-label="Prompt" spellcheck="false"></div><p class="hid" aria-live="polite"></p></div>
+  </div></section>
+  <section id="work" data-len="1.1"><div class="scene"><h2 class="hid">Work</h2><div class="folders"></div></div></section>
+  <section id="contact" data-len="1.8"><div class="scene">
+    <h2 class="hid">Contact</h2>
+    <a class="mail cut" href="mailto:lucas.duys@gmail.com">lucas.duys<wbr>@gmail.com</a>
+    <div class="ways late"><a class="ticket" href="https://cal.com/lucas-duys/30min" target="_blank" rel="noopener"><span>Book 30 minutes</span></a><a href="https://www.linkedin.com/in/lucas-duys/" target="_blank" rel="noopener">LinkedIn</a><a href="https://github.com/LucasDuys" target="_blank" rel="noopener">GitHub</a></div>
+    <div class="alt" role="img" aria-label="Engraved portrait of Lucas, smiling"></div>
+  </div></section>
+</main>
+<div class="press" aria-hidden="true"></div>
+<dialog class="open" aria-labelledby="open-name"></dialog>
+<noscript><style>.scene{position:relative!important;opacity:1!important}.cut,.late,.mark{opacity:1!important;mask:none!important;-webkit-mask:none!important}</style></noscript>
+</body>
+</html>

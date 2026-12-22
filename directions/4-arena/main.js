@@ -1,7 +1,9 @@
 import { THREE, U, V3, clamp, ss, mix, start, resize, render, camera, scene, pin, compile, size } from './core.js';
 import { crowd, bowl, floor, beams, signs, NAME, OFF, TWO } from './arena.js';
 import { relief } from './him.js';
-import { frame, fly, sample, MARK, END } from './path.js';
+import { columns, pieces } from './journey.js';
+import { wall } from './wall.js';
+import { frame, fly, sample, MARK, END, EYE } from './path.js';
 
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 const still = document.documentElement.classList.contains('still');
@@ -19,7 +21,8 @@ async function boot() {
   bowl(); floor(); const people = crowd(), light = beams(), sign = signs(); sign.root.position.set(-8.6, 11.0, -30); $('.sign h1').style.fontSize = NAME.px + 'px'; $('.sign p').style.fontSize = OFF.px + 'px';
   const back = await relief({ map: 'img/back.webp', nmap: 'img/back-n.webp', w: 850, h: 1056, lo: -49.4, hi: 172, scale: 0.73 / 1056, neck: [-0.03, 0.135, -0.03, 0] });
   back.grp.position.set(0, 3.06 - back.tall / 2, 0); back.u.uLa.value.setRGB(1.0, 0.50, 0.05); back.u.uLb.value.setRGB(0.30, 0.52, 1.0); back.u.uKey.value.setRGB(0.30, 0.42, 0.75); back.u.uFill.value = 0.55;
-  const world = { people, light, sign, back }; window.__w = world;
+  back.grp.rotation.y = -0.2; const cols = columns(), pic = await pieces(), screen = wall();
+  const world = { people, light, sign, back, cols, pic, screen }; window.__w = world;
 
   let s = scrollY / vh, last = performance.now(), t = 0, px = 0, py = 0, tx = 0, ty = 0, moved = -9, ripT = 0, ripI = 0; const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), hit = V3(), old = V3();
   const born = performance.now();
@@ -48,6 +51,11 @@ async function boot() {
     back.grp.visible = s < 1.3; if (back.grp.visible) { back.u.uBr.value = Math.sin(t * 1.35); back.u.uYaw.value += (-px * 0.20 - back.u.uYaw.value) * k * 0.6; back.u.uPitch.value += (py * 0.07 - back.u.uPitch.value) * k * 0.6; const g = power; back.u.uLa.value.setRGB(0.12 + 2.1 * g, 0.18 + 0.82 * g, 0.42 - 0.34 * g); }
     sign.root.visible = s < 2; document.body.classList.toggle('on', s > 0.9); 
     if (s < 1.3) pin($('.sign'), sign.face, sign.S, -NAME.W * sign.S / 2, NAME.H * sign.S / 2);
+    // what is on the way; nothing is drawn that cannot be seen
+    const cv = s > 1.7 && s < 6.2; cols.all.forEach((m) => m.visible = cv); cols.k.uGrow.value = ss(2.3, 3.7, s) * (1 - ss(5.6, 6.1, s));
+    const far = s > 3.9 && s < 7.9; pic.run.visible = s > 1.2 && s < 7.2; pic.lines.visible = s > 4.2 && s < 6.95; pic.lu.uHead.value = mix(0, 1.02, clamp((s - 4.55) / 1.75)); pic.lu.uK.value = 1 - ss(6.45, 6.88, s);
+    pic.m.visible = s > 5.3 && s < 8.3; pic.u.uShow.value = clamp((s - 5.5) / 0.85); const hit6 = 1 - clamp(camera.position.distanceTo(EYE) / 1.6); pic.u.uHit.value = ss(0, 1, hit6); pic.u.uFar.value = ss(7.6, 8.3, s) * 1.5;
+    screen.u.uGlow.value = ss(3.6, 4.6, s) * mix(0.16, 1, ss(7.2, 8.2, s)) * mix(1, 0.5, ss(10.3, 11, s)) * (1 - ss(11.7, 12.3, s)); screen.root.visible = screen.fl.visible = s > 3.6 && s < 12.6;
     render(); requestAnimationFrame(tick);
   }
   window.__to = (x) => { scrollTo(0, x * vh); s = x; };

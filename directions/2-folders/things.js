@@ -20,28 +20,28 @@ export class Card {
   constructor(o, parent) {
     this.o = o; this.w = o.w; this.h = o.h; this.mat = paperMat(o); this.mesh = new T.Mesh(sheetGeo(o.w, o.h, o.r ?? .1, o.t ?? .014), this.mat); this.mesh.layers.enable(1); this.mesh.rotation.order = 'ZXY'; parent.add(this.mesh);
     for (const k of ['x', 'y', 'z']) this[k] = new S(0, 130, 17); for (const k of ['rx', 'ry', 'rz']) this[k] = new S(0, 130, 14); this.s = new S(1, 120, 18);
-    this.bx = new S(0, 420, 11); this.by = new S(0, 420, 11); this.flip = 0; this.axis = 0; this.spin = 0; this.goal = 0; this.out = false; this.free = false; this.held = false; this.fall = false;
+    this.bx = new S(0, 420, 11); this.by = new S(0, 420, 11); this.flip = 0; this.base = 0; this.shown = false; this.axis = 1; this.spin = 0; this.goal = 0; this.out = false; this.free = false; this.held = false; this.fall = false;
   }
-  snap() { for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's']) this[k].set(this[k].t); this.bx.set(0); this.by.set(0); this.flip = this.goal; this.spin = 0; this.fall = false; }
+  snap() { for (const k of ['x', 'y', 'z', 'rx', 'ry', 'rz', 's']) this[k].set(this[k].t); this.bx.set(0); this.by.set(0); this.base = this.shown ? Math.PI : 0; this.flip = this.goal = 0; this.spin = 0; this.fall = false; }
   step(d) {
     if (this.free && !this.held) { const f = Math.exp(-d * (this.z.x < .05 ? 4.6 : .5)); // sliding on the table, or in the air
       for (const k of ['x', 'y', 'rz']) { this[k].v *= f; this[k].x += this[k].v * d; this[k].t = this[k].x; }
     } else { this.x.step(d); this.y.step(d); this.rz.step(d); }
     if (this.fall) { this.z.v -= GRAV * d; this.z.x += this.z.v * d; if (this.z.x < this.z.t) { const hit = -this.z.v; this.z.x = this.z.t; this.z.v = hit > 2.5 ? hit * .2 : 0; if (hit > 2) { this.by.v += hit * .035; this.bx.v -= hit * .02; } else this.fall = false; } }
     else this.z.step(d);
-    if (this.spin) { this.flip += this.spin * d; if ((this.goal - this.flip) * this.spin <= 0) { this.flip = this.goal; this.rx.v += this.axis ? 0 : this.spin * .12; this.ry.v += this.axis ? this.spin * .12 : 0; this.spin = 0; } }
+    if (this.spin) { this.flip += this.spin * d; if ((this.goal - this.flip) * this.spin <= 0) { this.flip = this.goal = 0; this.base = this.shown ? Math.PI : 0; this.rx.v += this.axis ? 0 : this.spin * .1; this.ry.v += this.axis ? this.spin * .1 : 0; this.spin = 0; } }
     this.rx.step(d); this.ry.step(d); this.s.step(d);
     const v = Math.hypot(this.x.v, this.y.v); this.by.t = clamp(-this.z.v * .006 + Math.abs(this.y.v) * .0035, -.09, .09); this.bx.t = clamp(v * .003, -.07, .07); this.bx.step(d); this.by.step(d);
   }
   /** turn over in the air: n half turns around the y axis (or x), thrown up with speed v */
-  toss(v, n, axis = 1, dir = 1) { this.fall = true; this.z.v = Math.max(this.z.v, v); const air = 2 * v / GRAV; if (this.axis !== axis && Math.round(this.goal / Math.PI) % 2) this.pre = !this.pre; this.axis = axis; const base = this.shown ? Math.PI : 0;
-    this.flip = this.goal = 0; this.base = base; this.goal = dir * n * Math.PI; this.spin = this.goal / air; if (n % 2) this.shown = !this.shown; }
+  toss(v, n, axis = 1, dir = 1) { if (this.spin) return; this.fall = true; this.z.v = Math.max(this.z.v, v); this.axis = axis; this.flip = 0; this.goal = dir * n * Math.PI; this.spin = this.goal / (2 * v / GRAV); if (n % 2) this.shown = !this.shown; }
   apply() {
-    const m = this.mesh, side = (this.base ?? 0) + this.flip, lift = Math.abs(Math.sin(this.flip)) * (this.axis ? this.w : this.h) * .5 * this.s.x;
-    Q0.setFromEuler(E0.set(this.rx.x, this.ry.x, this.rz.x, 'ZXY'));
-    if (this.axis) Q0.multiply(Q1.setFromAxisAngle(AY, side)); else { Q0.multiply(Q1.setFromAxisAngle(AX, this.flip)); if (this.base) Q0.multiply(Q1.setFromAxisAngle(AY, Math.PI)); if (this.spin === 0 && Math.round(this.goal / Math.PI) % 2) Q0.multiply(Q1.setFromAxisAngle(AZ, Math.PI)); }
+    const m = this.mesh, lift = Math.abs(Math.sin(this.flip)) * (this.axis ? this.w : this.h) * .5 * this.s.x;
+    Q0.setFromEuler(E0.set(this.rx.x, this.ry.x, this.rz.x, 'ZXY')); this.hit?.quaternion.copy(Q0);
+    if (this.axis) Q0.multiply(Q1.setFromAxisAngle(AY, this.base + this.flip)); else { Q0.multiply(Q1.setFromAxisAngle(AX, this.flip)); if (Math.round(this.flip / Math.PI) % 2) Q0.multiply(Q1.setFromAxisAngle(AZ, Math.PI)); if (this.base) Q0.multiply(Q1.setFromAxisAngle(AY, Math.PI)); } // seen from the edge a half turn in plane is invisible, so pictures always land upright
     m.quaternion.copy(Q0); const tilt = Math.abs(Math.sin(this.ry.x)) * this.w / 2 + Math.abs(Math.sin(this.rx.x)) * this.h / 2;
     m.position.set(this.x.x, this.y.x, Math.max(this.z.x, lift) + tilt * this.s.x); m.scale.setScalar(this.s.x);
+    if (this.hit) { this.hit.position.copy(m.position); this.hit.scale.copy(m.scale); }
     this.mat.uniforms.uBend.value.set(this.bx.x, this.by.x, 0);
     if (!this.fitted) this.fitted = this.mat.fit();
   }
@@ -69,7 +69,7 @@ export class Folder {
     for (const c of this.cards) { if (c.out) continue; const i = c.i, q = n > 1 ? (i / (n - 1) - .5) * 2 : 0, hov = this.hover === i ? fn : 0;
       const y0 = .06 + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
       c.x.t = mix((rnd(i + this.tint.x * 9) - .5) * .06, n > 1 ? q * .86 : .1, fn) + hov * q * .12; c.y.t = mix(y0, .86 - .2 * q * q, fn) + hov * .42;
-      c.rz.t = mix((rnd(i * 3 + this.tint.y * 7) - .5) * .02, n > 1 ? -q * .2 : -.07, fn) * (1 - hov * .55); c.z.t = .075 + i * .034 + hov * .05 * (n - i); c.s.t = 1; c.rx.t = this.open.x * .35; c.ry.t = 0; c.goal = 0; }
+      c.rz.t = mix((rnd(i * 3 + this.tint.y * 7) - .5) * .02, n > 1 ? -q * .2 : -.07, fn) * (1 - hov * .55); c.z.t = .075 + i * .034 + hov * .05 * (n - i); c.s.t = 1; c.rx.t = this.open.x * .35; c.ry.t = 0; }
   }
   /** world pose for a card that has left the folder */
   send(c, w) { this.g.updateMatrix(); IM.copy(this.g.matrix).invert(); V0.set(w.x, w.y, w.z ?? .03).applyMatrix4(IM); c.x.t = V0.x; c.y.t = V0.y; c.z.t = V0.z; c.s.t = (w.s ?? 1) / this.s.x; c.rz.t = (w.rz ?? 0) - this.rz.x; c.rx.t = (w.rx ?? 0) - this.g.rotation.x; c.ry.t = (w.ry ?? 0) - this.g.rotation.y; }
@@ -78,7 +78,7 @@ export class Folder {
     if (this.air) { this.z.v -= GRAV * d; this.z.x += this.z.v * d;
       if (this.z.x <= this.floor) { const hit = -this.z.v; this.z.x = this.floor; if (hit > 3) { this.z.v = hit * .24; this.open.v += hit * .1; this.rx.v += (rnd(hit) - .5) * hit * .1; this.ry.v += (rnd(hit + 1) - .5) * hit * .1; for (const c of this.cards) if (!c.out) c.y.v += hit * (.12 + .05 * c.i); this.onHit?.(hit); } else { this.z.set(this.floor); this.air = false; } } }
     else this.z.step(d);
-    this.open.step(d); if (this.open.x < 0) { this.open.x = 0; this.open.v *= -.35; } this.peek.step(d); this.fan.step(d); this.cardTargets(); for (const c of this.cards) if (!c.world) c.step(d);
+    this.open.step(d); if (this.open.x < 0) { this.open.x = 0; if (this.open.v < -3) this.onSlam?.(-this.open.v); this.open.v *= -.35; } this.peek.step(d); this.fan.step(d); this.cardTargets(); for (const c of this.cards) c.step(d);
   }
   apply() {
     const g = this.g, s = this.s.x; g.visible = this.on && Math.abs(this.x.x - camera.position.x) < view.W / 2 + 6 * s; if (!g.visible) return; if (!this.shut) needFrost();

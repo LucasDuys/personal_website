@@ -25,14 +25,15 @@ section.here{pointer-events:auto}
 .txt{font-size:calc(var(--u)*1.55);line-height:1.16;letter-spacing:-.022em;font-weight:600;text-wrap:balance}
 .tl,.tr,.bl,.br{position:absolute}
 .tl{left:var(--m);top:var(--m)}.tr{right:var(--m);top:var(--m);text-align:right}.bl{left:var(--m);bottom:var(--m)}.br{right:var(--m);bottom:var(--m)}
-.big.tl,.big.bl{margin-left:-.012em}
-.br.big{margin-right:-.01em}
+.big.tl,.big.bl{margin-left:-.055em}
+.br.big{margin-right:.04em}
 
 /* every line of type comes out from behind its own baseline; --k 0 below, 1 in place, 2 gone up */
 [data-keep]>span,[data-keep] p>span,[data-keep] dt>span,[data-keep] dd>span,[data-keep] li span,.t>span{display:block;transform:translateY(calc((1 - var(--k,1))*112%));will-change:transform}
 section .big,section .huge,section .mid,section .txt,section dt,section .mail{clip-path:inset(-.06em -.1em -.24em -.1em)}
 i{color:var(--marigold)}
 
+#now .big{font-size:calc(var(--u)*15.6)}#now .br{bottom:calc(var(--m) + var(--u)*2.2)}#now .bl{bottom:calc(var(--m) + var(--u)*2.2)}
 #nav{position:fixed;z-index:10;right:var(--m);top:var(--m);display:flex;background:var(--black);color:var(--white);font-size:max(16px,calc(var(--u)*.92));font-weight:700;letter-spacing:-.02em;line-height:1}
 #nav a{position:relative;padding:.82em 1.05em;z-index:1;transition:color .18s}
 #nav a[aria-current]{color:var(--black)}
@@ -171,3 +172,4 @@ i{color:var(--marigold)}
 .still section>:not(canvas.print):not(.tl):not(.bl):not(.br):not(.tr){z-index:1}
 .still *,.still *::before{transition-duration:.01ms!important;animation-duration:.01ms!important}
 .still #open{background:var(--c1)}
+.measure *{transform:none!important;transition:none!important}

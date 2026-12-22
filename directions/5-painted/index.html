@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lucas Duys</title>
+<meta name="description" content="Lucas Duys. Building in stealth right now.">
+<meta name="theme-color" content="#D9484A">
+<link rel="icon" href="img/brush.webp">
+<link rel="preload" href="fonts/libre-caslon-condensed.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="data/back.bin" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+<script type="module" src="../_shared/switch.js"></script>
+</head>
+<body>
+<canvas id="paint" aria-hidden="true"></canvas>
+<nav aria-label="Sections"><a href="#now" aria-current="true">Now</a><a href="#recall">Recall</a><a href="#work">Work</a><a href="#contact">Contact</a><i aria-hidden="true"></i></nav>
+<main>
+<section id="now" style="--bg:#D9484A">
+  <div class="poster"><h1 data-t="-.42"><span>Lucas</span><span>Duys</span></h1></div>
+</section>
+<section id="stealth" style="--bg:#1F4AA8" aria-label="Now">
+  <div class="poster"><h2 class="stealth"><span>Building</span> <span>in stealth</span> <span>right now.</span></h2></div>
+</section>
+<section id="antler" style="--bg:#5FA3A0">
+  <div class="poster"><div class="copy"><h2 data-t="-.02">2 of 10,000</h2><p data-t=".06">Backed by Antler. 2 of 10,000 applicants got backed this cohort: my co-founder and me.</p></div></div>
+</section>
+<section id="contest" style="--bg:#1F4AA8">
+  <div class="poster"><div class="copy"><h2 data-t="-.02">2nd of 70</h2><p data-t=".06">TU/e Contest, with Stacklink. 3,000 euros.</p></div></div>
+</section>
+<section id="cape" style="--bg:#D9484A">
+  <div class="poster"><div class="copy"><h2 data-t="-.02">500x</h2><p data-t=".06">At Cape.io, inputs per run went from 20 to 10,000. At 98 percent accuracy.</p>
+    <dl data-t=".3"><div><dt>Seconds per run</dt><dd data-bar="55,8"><span>55</span><b>8</b></dd></div><div><dt>Tokens per run</dt><dd data-bar="190,1.2"><span>190k</span><b>1.2k</b></dd></div></dl></div></div>
+</section>
+<section id="room" style="--bg:#5FA3A0">
+  <div class="poster"><p class="sr">A painting of Lucas from behind, standing with two others at the back of a full room, watching somebody speak.</p></div>
+</section>
+<section id="talk" style="--bg:#F6C232">
+  <div class="poster"><p class="sr">A painting of Lucas in profile, microphone in hand, giving a talk himself.</p></div>
+</section>
+<section id="recall" style="--bg:#1F5C3A">
+  <div class="poster">
+    <div class="copy"><h2 data-t="-.02">Recall</h2><p data-t=".06">A Mac app that remembers the pages and chats you see.</p></div>
+    <div class="screen" id="screen" data-t=".12">
+      <div class="chat" id="chat">
+        <header><b id="who">Noor</b></header>
+        <ol id="msgs" aria-live="polite"></ol>
+        <form id="reply"><label class="sr" for="draft">Your reply</label><textarea id="draft" rows="2" spellcheck="false" placeholder="Reply"></textarea><button type="submit">Send</button></form>
+      </div>
+      <div class="ask" id="ask" hidden>
+        <label class="sr" for="prompt">Prompt</label>
+        <div class="field"><textarea id="prompt" rows="3" spellcheck="false">Use the layout from that page I saw yesterday</textarea></div>
+        <ul id="found" aria-live="polite"></ul>
+      </div>
+    </div>
+    <img class="doug" id="doug" src="../_shared/doug/ahead.svg" alt="" data-t=".2">
+    <button class="key" id="key" type="button" data-t=".14"><img src="img/key.webp" alt="" width="640" height="560"><span><i id="keysym">⌥</i><b id="keyname">option</b></span></button>
+  </div>
+</section>
+<section id="work" style="--bg:#D9484A">
+  <div class="poster"><h2 data-t="-.02">Work</h2><div class="folders" id="folders"></div></div>
+</section>
+<section id="contact" style="--bg:#1F4AA8">
+  <div class="poster"><div class="copy"><h2 class="sr">Contact</h2>
+    <ul class="links"><li data-t="-.06"><a href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></li><li data-t="-.03"><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a></li><li data-t="0"><a href="https://github.com/LucasDuys">GitHub</a></li><li data-t=".03"><a class="book" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a></li></ul></div></div>
+</section>
+</main>
+<dialog id="open"></dialog>
+</body>
+</html>

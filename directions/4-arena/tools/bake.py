@@ -51,7 +51,7 @@ def back(m, L):
     hd = inflate(np.vstack([np.zeros((40, w), bool), head]))[40:]; to = inflate(pad)[:h]
     # the back of a head is a ball, the neck a cylinder that sits deeper, the back a broad flat cylinder with a spine and shoulder blades
     zhead = 150 * hd ** 0.9 - 40; zneck = 85 * np.clip(1 - ((x - 420) / 105) ** 2, 0, 1) ** 0.5 - 62
-    zt = 165 * to ** 0.75 + 16 * gauss(m.shape, 270, 610, 90, 130) + 16 * gauss(m.shape, 590, 610, 90, 130) - 14 * gauss(m.shape, 430, 700, 26, 300)
+    zt = 165 * to ** 0.75 + 16 * gauss(m.shape, 270, 610, 90, 130) + 16 * gauss(m.shape, 590, 610, 90, 130) - 7 * gauss(m.shape, 430, 700, 60, 300)
     k = np.clip((y - 262) / 40, 0, 1); z = np.where(y < 300, np.maximum(zhead * (1 - k) + zneck * k, zneck * (y > 240) - 200 * (y <= 240)), zneck)
     t = np.clip((y - 318) / 26, 0, 1); t = t * t * (3 - 2 * t); z = np.maximum(z * (1 - t) + zt * t, np.where(y > 330, zt, -99)); return nd.gaussian_filter(z, 5) * m
 

@@ -23,16 +23,16 @@ export function crowd() {
     vec2 lit(){ float on = smoothstep(iO.x-.05, iO.x+.05, uOn*1.12-.05), off = smoothstep(iO.y-.05, iO.y+.05, uOff*1.12-.05)*(1.-iS.w); float w = 0.;
       for (int i = 0; i < 8; i++) { float t = uT - uRip[i].w; if (t > 0. && t < 4.) { float d = distance(iP, uRip[i].xyz); float x = (d - t*24.)/(2.2 + t*1.6); w += exp(-x*x)*exp(-t*1.15); } }
       float d = distance(iP, uPtr); w += uPtrA*exp(-d*d*.018)*1.1; return vec2(on*(1.-off), min(w, 1.6)); }`;
-  const body = new THREE.Mesh(mk(), mat({ alphaToCoverage: true, vertexShader: LIT + /* glsl */`
-    varying vec2 v; varying vec4 c; varying float vd, vw;
-    void main(){ vec2 l = lit(); vec3 f = cameraPosition - iP; vec3 rt = normalize(vec3(f.z, 0., -f.x)); float sway = sin(uT*(.7+iS.y*.7) + iS.x*40.)*.05;
+  const body = new THREE.Mesh(mk(), mat({ alphaToCoverage: true, uniforms: { uPair: { value: TWO[0].clone().lerp(TWO[1], 0.5) } }, vertexShader: LIT + /* glsl */`
+    varying vec2 v; varying vec4 c; varying float vd, vw, sp; uniform vec3 uPair;
+    void main(){ vec2 l = lit(); vec3 f = cameraPosition - iP; sp = exp(-distance(iP, uPair)*.42)*uOff; vec3 rt = normalize(vec3(f.z, 0., -f.x)); float sway = sin(uT*(.7+iS.y*.7) + iS.x*40.)*.05;
       v = vec2(position.x*1.0, (position.y+.5)*1.42); vec3 p = iP + rt*(v.x*iS.z + sway*v.y) + vec3(0., v.y*iS.z + .07*l.y*sin(uT*9.+iS.x*30.), 0.);
       c = vec4(iS.y, iS.w, l.x, iS.x); vw = l.y; vd = distance(cameraPosition, p); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`, fragmentShader: /* glsl */`
-    varying vec2 v; varying vec4 c; varying float vd, vw;
+    varying vec2 v; varying vec4 c; varying float vd, vw, sp;
     void main(){ vec2 h = v - vec2(0., .93); float head = length(h*vec2(1.12, .92)) - .125; vec2 b = abs(v - vec2(0., .28)) - vec2(.10, .28); float torso = length(max(b, 0.)) + min(max(b.x, b.y), 0.) - .16;
       vec2 a = v - vec2(.22, .62); float arm = max(abs(a.x - a.y*.10) - .052, abs(a.y) - .5); arm = mix(9., arm, step(.35, c.z + c.y)); float d = min(min(head, torso), arm); float w = fwidth(d); float al = smoothstep(w, -w, d); if (al < .02) discard;
       float g = exp(-length(v - vec2(.24, 1.16))*3.2); vec3 light = mix(POW, SAF, max(c.y*uOff, sat(vw))); float up = smoothstep(.2, 1.1, v.y);
-      vec3 col = MID*(.06 + .34*up)*uAmb*(.5 + .8*c.w) + light*g*(.16 + vw*.5)*c.z + SAF*g*2.4*c.y*uOff; gl_FragColor = vec4(fogged(col, vd), al); }` }));
+      vec3 col = MID*(.06 + .34*up)*uAmb*(.5 + .8*c.w) + light*g*(.16 + vw*.5)*c.z + SAF*g*2.4*c.y*uOff + SAF*sp*(.10 + .30*up)*(1.-c.y) + MID*uOff*(.5*up + .5*smoothstep(.10, .0, abs(d))*up)*(.4 + c.w)*1.5; gl_FragColor = vec4(fogged(col, vd), al); }` }));
   const lights = (mir) => new THREE.Mesh(mk(), mat({ ...ADD, uniforms: { uM: { value: mir ? 1 : 0 } }, vertexShader: 'uniform float uM;' + LIT + /* glsl */`
     varying vec2 v; varying vec3 c; varying float k;
     void main(){ vec2 l = lit(); vec3 f = cameraPosition - iP; vec3 rt = normalize(vec3(f.z, 0., -f.x)); float bob = sin(uT*(.9+iS.y) + iS.x*40.);
@@ -102,7 +102,7 @@ export function signs() {
   for (let i = 9; i >= 1; i--) { const m = new THREE.Mesh(plane, side); m.position.z = -i * 0.075; name.add(m); }
   const face = new THREE.Mesh(plane, mat({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { t: { value: nameT } }, vertexShader: VS, fragmentShader: /* glsl */`
     uniform sampler2D t; varying vec2 v; varying vec3 w; void main(){ vec4 s = texture2D(t, v); float w1 = fwidth(s.g); float a = smoothstep(.5-w1, .5+w1, s.g); if (a < .02) discard; float trim = smoothstep(.06, .13, s.r);
-      vec3 on = SAF*(1.05 + .55*smoothstep(.15, 1., s.r)) + vec3(.10,.06,.01); vec3 off = MID*.7*uAmb; float d = distance(w, uPtr); vec3 c = mix(off, on, uSign*trim) + SAF*.05*uSign; c += POW*.05*(1.-uSign)*exp(-d*d*.05)*uPtrA; gl_FragColor = vec4(fogged(c, distance(cameraPosition, w)*.5), a); }` })); name.add(face);
+      vec3 on = SAF*(.92 + .42*smoothstep(.15, 1., s.r)); vec3 off = MID*(.16 + .5*(1.-smoothstep(.0, .22, s.r)))*uAmb + POW*.02*(1.-smoothstep(.02, .10, s.r)); float d = distance(w, uPtr); vec3 c = mix(off, on, uSign*trim) + SAF*.05*uSign; c += POW*.05*(1.-uSign)*exp(-d*d*.05)*uPtrA; gl_FragColor = vec4(fogged(c, distance(cameraPosition, w)*.5), a); }` })); name.add(face);
   // the sign that is off: glass tubes that only show what light falls on them
   const off = new THREE.Mesh(new THREE.PlaneGeometry(OFF.W * S, OFF.H * S), mat({ side: THREE.DoubleSide, transparent: true, uniforms: { t: { value: offT }, uCam: { value: 1 } }, vertexShader: VS, fragmentShader: /* glsl */`
     uniform sampler2D t; uniform float uCam; varying vec2 v; varying vec3 w; void main(){ vec2 px = 1./vec2(2048., 210.); vec4 s = texture2D(t, v); float a = smoothstep(.25, .75, s.g); if (a < .01) discard;
@@ -115,6 +115,6 @@ export function signs() {
     uniform sampler2D t; varying vec2 v; varying vec3 w; void main(){ vec2 q = min(v, 1.-v)*vec2(2048., 210.); float e = min(q.x, q.y); float sh = textureLod(t, v + vec2(-.003, .05), 3.).g; vec3 c = vec3(.0012,.0018,.0052)*(1.-.7*sh) + (MID*.5*uAmb + SAF*.10*uSign*step(.5, v.y))*smoothstep(7., 5., e); gl_FragColor = vec4(c, 1.); }` })); board.position.set(0, off.position.y, -0.12); root.add(board);
   const bar = new THREE.BoxGeometry(1, 1, 1), steel = mat({ vertexShader: 'varying vec3 w; varying vec3 n; void main(){ vec4 p = modelMatrix*vec4(position,1.); w = p.xyz; n = normal; gl_Position = projectionMatrix*viewMatrix*p; }', fragmentShader: 'varying vec3 w; varying vec3 n; void main(){ gl_FragColor = vec4(fogged(MID*(.12 + .4*max(n.y,0.))*uAmb + SAF*.035*uSign*max(n.z, .2), distance(cameraPosition, w)), 1.); }' });
   const add = (x, y, z, sx, sy, sz) => { const m = new THREE.Mesh(bar, steel); m.position.set(x, y, z); m.scale.set(sx, sy, sz); root.add(m); };
-  const w = NAME.W * S, h = NAME.H * S; add(0, h * 0.5 - 1.3, -0.85, w * 1.02, 0.1, 0.1); add(0, -h * 0.02, -0.85, w * 1.02, 0.1, 0.1); add(0, off.position.y, -0.35, w * 0.98, 0.05, 0.05); for (const k of [-0.42, -0.14, 0.14, 0.42]) add(k * w, 8, -0.95, 0.05, 28, 0.05);
+  const w = NAME.W * S, h = NAME.H * S; add(0, h * 0.5 - 1.3, -0.85, w * 1.02, 0.1, 0.1); add(0, -h * 0.02, -0.85, w * 1.02, 0.1, 0.1); add(0, off.position.y, -0.35, w * 0.98, 0.05, 0.05); for (const k of [-0.42, -0.14, 0.14, 0.42]) add(k * w, 9.5, -0.95, 0.05, 28, 0.05);
   return { root, name, off, S, face };
 }

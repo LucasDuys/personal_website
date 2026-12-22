@@ -177,7 +177,7 @@ export class Decal {
       const facing = (e[0] * e[5] - e[1] * e[4]) / (e[15] * e[15]);
       if (facing > 0) { const n = 1 / e[15]; const v = (i) => (e[i] * n).toFixed(7); t = `matrix3d(${v(0)},${v(1)},0,${v(3)},${v(4)},${v(5)},0,${v(7)},0,0,1,0,${(e[12] * n).toFixed(2)},${(e[13] * n).toFixed(2)},0,1)`; } }
     if (t === this.was) return; const st = this.el.style;
-    if (t === 'none') { st.opacity = 0; st.pointerEvents = 'none'; } else { if (this.was === 'none' || !this.was) { st.opacity = ''; st.pointerEvents = ''; } st.transform = t; }
+    if (t === 'none') { st.opacity = 0; st.pointerEvents = 'none'; } else { if (this.was === 'none' || !this.was) { st.opacity = 1; st.pointerEvents = ''; } st.transform = t; }
     this.was = t;
   }
   static all = [];

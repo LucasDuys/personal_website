@@ -49,7 +49,7 @@ export function start(canvas) {
         c = c*.9 + b*uBloom*.62; vec2 q = (v-.5)*vec2(1., .82); c *= 1. - uVig*smoothstep(.30, .86, length(q))*.62;
         c = tone(max(c, 0.)); c = mix(c*12.92, 1.055*pow(max(c, 1e-5), vec3(1./2.4)) - .055, step(.0031308, c));
         float n = h(gl_FragCoord.xy + fract(uT*7.13)*vec2(311., 173.)) + h(gl_FragCoord.xy*1.37 + fract(uT*3.7)*vec2(97., 211.)) - 1.; float L = dot(c, vec3(.3,.6,.1));
-        c += n*(.012 + .030*smoothstep(0., .22, L)*(1.-smoothstep(.5, 1., L))); gl_FragColor = vec4(c, 1.); }` });
+        c += n*(.010 + .016*smoothstep(0., .22, L)*(1.-smoothstep(.5, 1., L))); gl_FragColor = vec4(c, 1.); }` });
   postScene = new THREE.Scene(); postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; postScene.add(m);
   return renderer;
 }

@@ -18,10 +18,6 @@
 <nav id="nav" aria-label="Sections">
   <ol>
     <li><a href="#now">Now</a></li>
-    <li><a href="#antler">Antler</a></li>
-    <li><a href="#tue">TU/e</a></li>
-    <li><a href="#cape">Cape.io</a></li>
-    <li><a href="#stage">On stage</a></li>
     <li><a href="#recall">Recall</a></li>
     <li><a href="#work">Work</a></li>
     <li><a href="#contact">Contact</a></li>
@@ -29,106 +25,75 @@
 </nav>
 
 <main>
-  <section id="now" style="--pin:.3">
-    <div class="ink"><h1>Lucas Duys.</h1></div>
+  <section id="now">
+    <div class="ink"><h1><span>Lucas Duys.</span></h1><p>Building in stealth right now.</p></div>
+    <div class="hot"><button class="shut" aria-label="A shut folder. Tug at it."></button></div>
+  </section>
+
+  <section id="antler">
+    <div class="ink"><h2><span>2 of 10,000</span></h2><p>2 of 10,000 applicants got backed by Antler this cohort: my co-founder and me.</p></div>
+  </section>
+
+  <section id="tue">
+    <div class="ink"><h2><span>2nd of 70</span></h2><p>Second out of 70 in the TU/e Contest, with Stacklink. 3,000 euros.</p></div>
+  </section>
+
+  <section id="cape">
+    <div class="ink"><h2><span>500x</span></h2><p>500 times more inputs per run at Cape.io: 10,000 instead of 20, in about 8 seconds instead of 55, at 98 percent accuracy. Tokens per run went from 190k to 1.2k.</p></div>
+  </section>
+
+  <section id="stage">
+    <div class="ink"><h2><span>On stage</span></h2><p>And at the back of the room when someone else talks.</p></div>
     <div class="hot">
-      <a class="lab" data-f="antler" href="#antler"><b>Antler</b></a>
-      <a class="lab" data-f="tue" href="#tue"><b>TU/e</b></a>
-      <a class="lab" data-f="cape" href="#cape"><b>Cape.io</b></a>
-      <a class="lab" data-f="stage" href="#stage"><b>On stage</b></a>
-      <button class="lab shut" data-f="now"><b>Building in stealth right now.</b></button>
+      <button class="print" data-p="0" aria-label="Photo of Lucas giving a talk. Turn it over."></button>
+      <button class="print" data-p="1" aria-label="Photo of Lucas from behind, facing a full room. Turn it over to see him from the front."></button>
     </div>
   </section>
 
-  <section id="antler" style="--pin:.95">
-    <div class="ink"><div class="txt">
-      <h2>2 of 10,000</h2>
-      <p>applicants got backed by Antler this cohort: my co-founder and me.</p>
-    </div></div>
-  </section>
-
-  <section id="tue" style="--pin:.75">
-    <div class="ink"><div class="txt">
-      <h2>2nd of 70</h2>
-      <p>TU/e Contest, with Stacklink. 3,000 euros.</p>
-    </div></div>
-  </section>
-
-  <section id="cape" style="--pin:1.05">
-    <div class="ink"><div class="txt">
-      <h2>500x</h2>
-      <table>
-        <caption class="sr">Per run, at Cape.io</caption>
-        <thead class="sr"><tr><th>Per run</th><th>Before</th><th>After</th></tr></thead>
-        <tbody>
-          <tr><th scope="row">Inputs per run</th><td>20</td><td>10,000</td></tr>
-          <tr><th scope="row">Seconds</th><td>55</td><td>8</td></tr>
-          <tr><th scope="row">Tokens per run</th><td>190k</td><td>1.2k</td></tr>
-        </tbody>
-      </table>
-      <p>At Cape.io, at 98 percent accuracy.</p>
-    </div></div>
-  </section>
-
-  <section id="stage" style="--pin:.95">
-    <div class="ink"><h2 class="sr">On stage</h2></div>
+  <section id="recall">
+    <div class="ink"><h2><span>Recall</span></h2><p>I made a Mac app that remembers the pages and chats you see. Tap right Option and it writes your reply, in your own voice.</p></div>
     <div class="hot">
-      <button class="print" data-p="0" aria-label="Photo of Lucas on a stage with a second place shield behind. Turn it over."></button>
-      <button class="print" data-p="1" aria-label="Photo of Lucas pitching at a hackathon. Turn it over."></button>
-      <button class="print" data-p="2" aria-label="Photo of Lucas giving a talk. Turn it over."></button>
-      <button class="print" data-p="3" aria-label="Photo of Lucas from behind, facing a full room. Turn it over to see Lucas from the front."></button>
-    </div>
-  </section>
-
-  <section id="recall" style="--pin:1.1">
-    <div class="ink"><div class="txt">
-      <h2>Recall</h2>
-      <p>A Mac app that remembers the pages and chats you see.</p>
-    </div></div>
-    <div class="hot">
-      <div class="how">
-        <button data-side="a">Tap right Option. It writes your reply, in your own voice. You press send.</button>
-        <button data-side="b">Write “that page I saw yesterday” and press Tab twice. The link is there.</button>
-      </div>
       <div class="face" id="side-a">
         <header><i class="av"></i><b></b></header>
         <div class="chat" role="log" aria-live="polite" aria-label="Conversation"></div>
         <form><textarea rows="2" aria-label="Your reply"></textarea><button type="submit" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5"/></svg></button></form>
       </div>
+      <div class="doug" aria-hidden="true"><img src="../_shared/doug/left.svg" alt=""><img src="../_shared/doug/ahead.svg" alt=""><img src="../_shared/doug/right.svg" alt=""><img src="../_shared/doug/happy.svg" alt=""></div>
+      <button class="cap" id="key-option"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5.5l7 14H21M14.5 5H21"/></svg><span>option</span></button>
+    </div>
+  </section>
+
+  <section id="recall-tab">
+    <div class="ink"><h2><span>Recall</span></h2><p>Write “that page I saw yesterday” in a prompt, press Tab twice, and the link is there.</p></div>
+    <div class="hot">
       <div class="face" id="side-b">
         <div class="ask" role="textbox" contenteditable="true" spellcheck="false" aria-multiline="true" aria-label="Prompt"></div>
         <p class="sr" role="status"></p>
       </div>
-      <div class="doug" aria-hidden="true"><img src="../_shared/doug/left.svg" alt=""><img src="../_shared/doug/ahead.svg" alt=""><img src="../_shared/doug/right.svg" alt=""><img src="../_shared/doug/happy.svg" alt=""></div>
-      <button class="cap" id="key-option"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h5.5l7 14H21M14.5 5H21"/></svg><span>option</span></button>
       <button class="cap" id="key-tab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h14M12 6.5l5.5 5.5-5.5 5.5M21 5.5v13"/></svg><span>tab</span></button>
     </div>
   </section>
 
-  <section id="work" style="--pin:.35">
-    <div class="ink"><h2 class="sr">Work</h2></div>
+  <section id="work">
+    <div class="ink"><h2><span>Work</span></h2><p>AI engineering intern at Cape.io. Co-founder of Stacklink. Two hackathons. Computer Science and Engineering at TU Eindhoven.</p></div>
+    <article class="ink" data-r="cape" inert><h3><span>Cape.io</span></h3><p>AI engineering intern, 2026.</p><p><a href="https://cape.io">cape.io</a></p></article>
+    <article class="ink" data-r="stack" inert><h3><span>Stacklink</span></h3><p>Co-founder, 2026. First runner-up in the TU/e Contest, 3,000 euros. The Gate grant at Kickoff EHV, 2,500 euros.</p><p><a href="https://stacklink.nl">stacklink.nl</a></p></article>
+    <article class="ink" data-r="hack" inert><h3><span>Hackathons</span></h3>
+      <div data-c="1"><p>Pitchr.live, 2026. An AI pitch coach, built in 24 hours at Station F in Paris.</p><p><a href="https://pitchr.live">pitchr.live</a></p></div>
+      <div data-c="0"><p>Weekly Shop Agent, 2026. Five agents plan a weekly grocery order. Built in six hours in Amsterdam, selected to pitch from 80 builders.</p><p><a href="https://github.com/LucasDuys/hackaway-grocery-agent">GitHub</a></p></div></article>
+    <article class="ink" data-r="uni" inert><h3><span>TU Eindhoven</span></h3><p>BSc Computer Science and Engineering, 2024 to now.</p></article>
     <div class="hot">
       <button class="fold" data-r="cape" aria-expanded="false"><b>Cape.io</b><i>2</i><s></s></button>
-      <article data-r="cape" inert><h3>Cape.io</h3><p>AI engineering intern, 2026</p><a href="https://cape.io">cape.io</a></article>
       <button class="fold" data-r="stack" aria-expanded="false"><b>Stacklink</b><i>5</i><s></s></button>
-      <article data-r="stack" inert><h3>Stacklink</h3><p>Co-founder, 2026</p><ul><li>First runner-up, TU/e Contest. 3,000 euros.</li><li>The Gate grant, Kickoff EHV. 2,500 euros.</li></ul><a href="https://stacklink.nl">stacklink.nl</a></article>
       <button class="fold" data-r="hack" aria-expanded="false"><b>Hackathons</b><i>2</i><s></s></button>
-      <article data-r="hack" inert><h3>Hackathons</h3><p>2026</p>
-        <div data-c="1"><h4>Pitchr.live</h4><p>AI pitch coach, built in 24 hours at Station F, Paris.</p><a href="https://pitchr.live">pitchr.live</a></div>
-        <div data-c="0"><h4>Weekly Shop Agent</h4><p>Five agents plan a weekly grocery order. Six hours in Amsterdam, selected to pitch from 80 builders.</p><a href="https://github.com/LucasDuys/hackaway-grocery-agent">GitHub</a></div></article>
       <button class="fold" data-r="uni" aria-expanded="false"><b>TU Eindhoven</b><i>2</i><s></s></button>
-      <article data-r="uni" inert><h3>TU Eindhoven</h3><p>BSc Computer Science and Engineering, 2024 to now</p></article>
-      <button class="big" aria-label="Next card" tabindex="-1"></button>
+      <button class="big" aria-label="Next picture" tabindex="-1"></button>
     </div>
   </section>
 
-  <section id="contact" style="--pin:0">
-    <div class="ink"><div class="txt">
-      <h2 class="sr">Contact</h2>
-      <a class="mail" href="mailto:lucas.duys@gmail.com">lucas.duys<wbr>@gmail.com</a>
-      <p><a class="btn" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a><a href="https://github.com/LucasDuys">GitHub</a></p>
-    </div></div>
-    <div class="hot"><button class="print" data-p="me" aria-label="Portrait of Lucas. Turn it over."></button></div>
+  <section id="contact">
+    <div class="ink"><h2><span>Contact</span></h2><p><a class="mail" href="mailto:lucas.duys@gmail.com">lucas.duys@gmail.com</a></p><p class="row"><a class="btn" href="https://cal.com/lucas-duys/30min">Book 30 minutes</a><a href="https://www.linkedin.com/in/lucas-duys/">LinkedIn</a><a href="https://github.com/LucasDuys">GitHub</a></p></div>
+    <div class="hot"><button class="print" data-p="me" aria-label="Portrait of Lucas. Turn it over to see him from behind."></button></div>
   </section>
 </main>
 </body>

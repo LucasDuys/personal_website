@@ -1,0 +1,32 @@
+// The record: four portfolios. Cards look out, fan on hover, and the oxblood lining opens over the whole screen on click.
+const P = '../_shared/photos/', SETS = [
+  { name: 'Cape.io', line: 'AI engineering intern, 2026', facts: ['AI engineering intern', '2026'], link: ['https://cape.io', 'cape.io'], pics: [['cape', 'Cape.io home page']] },
+  { name: 'Stacklink', line: 'Co-founder, 2026', facts: ['Co-founder', '2026', 'First runner-up, TU/e Contest, 3,000 euros', 'The Gate grant at Kickoff EHV, 2,500 euros'], link: ['https://stacklink.nl', 'stacklink.nl'], pics: [['stacklink-1', 'Stacklink home page'], ['award', 'On stage at the TU/e Contest as first runner-up'], ['stacklink-3', 'Stacklink, a database query with its table inspector'], ['stacklink-4', 'Stacklink, watchers and their history'], ['stacklink-2', 'Stacklink, a new chat']] },
+  { name: 'Hackathons', line: 'Paris and Amsterdam, 2026', facts: ['Pitchr.live, an AI pitch coach, built in 24 hours at Station F, Paris', 'Weekly Shop Agent, five agents that plan a weekly grocery order, built in six hours in Amsterdam, selected to pitch from 80 builders'], link: ['https://pitchr.live', 'pitchr.live'], link2: ['https://github.com/LucasDuys/hackaway-grocery-agent', 'Weekly Shop Agent'], pics: [['pitchr', 'Pitchr home page'], ['ai-house', 'Lucas pitching the Weekly Shop Agent']] },
+  { name: 'TU Eindhoven', line: '2024 to now', facts: ['2024 to now'], text: 'BSc Computer Science and Engineering', pics: [] },
+];
+const rosette = (n, d, r) => { let p = ''; for (let i = 0; i <= 360; i++) { const t = i / 180 * Math.PI, x = (1 + 1 / n) * Math.cos(t) - d * Math.cos((n + 1) * t), y = (1 + 1 / n) * Math.sin(t) - d * Math.sin((n + 1) * t); p += (i ? 'L' : 'M') + (x * r).toFixed(1) + ' ' + (y * r).toFixed(1); } return p; };
+const WAX = (() => { let p = ''; for (let i = 0; i < 48; i++) { const a = i / 48 * 6.283, r = 57 + 2.6 * Math.sin(a * 3 + 1) + 2 * Math.sin(a * 5) + 1.2 * Math.sin(a * 9 + 2); p += (i ? 'L' : 'M') + (Math.cos(a) * r).toFixed(1) + ' ' + (Math.sin(a) * r).toFixed(1); } return p + 'Z'; })();
+const back = `<svg class="back" viewBox="0 0 540 494" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d="M0 494V24Q0 0 24 0H190Q206 0 216 14L240 52H516Q540 52 540 76V494Z"/><path class="lining" d="M10 494V30Q10 10 30 10H184Q199 10 208 24L232 62H510Q530 62 530 82V494Z"/></svg>`;
+const front = (i) => `<svg class="front" viewBox="0 0 540 420" preserveAspectRatio="none" aria-hidden="true"><path class="paper" d="M0 0H540V404Q540 420 524 420H16Q0 420 0 404Z"/><path class="line" d="M0 .7H540M12 12 270 150 528 12M12 82H528M12 12V408H528V12M12 82l36 20M528 82l-36 20"/><path class="knot" d="M12 72l14 10-14 10zM528 72l-14 10 14 10zM126 82l17-8 17 8-17 8zM380 82l17-8 17 8-17 8z"/><g transform="translate(270 150)"><path class="wax" d="${WAX}"/><path class="waxline" d="${rosette([8, 11, 14, 17][i], [0.5, 0.42, 0.36, 0.3][i], 29)}"/><path class="waxline" d="${rosette([8, 11, 14, 17][i], [0.18, 0.2, 0.2, 0.16][i], 14)}"/></g></svg>`;
+
+export function folders({ stage, still }) {
+  const root = document.querySelector('.folders'), dlg = document.querySelector('dialog.open'), els = []; let opener = null;
+  SETS.forEach((s, i) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'folder'; b.setAttribute('aria-haspopup', 'dialog'); const pics = s.pics.slice(0, 3), n = pics.length + (s.text ? 1 : 0);
+    const cards = (s.text ? [`<span class="card text" style="--i:0;--k:0">${s.text}</span>`] : pics.map(([p], k) => `<span class="card" style="--i:${n === 1 ? 0 : (k - (n - 1) / 2).toFixed(2)};--k:${n - 1 - k}"><canvas width="640" height="396" data-pic="${p}"></canvas><img class="cut" data-src="${P}${p}.webp" alt=""></span>`)).join('');
+    b.innerHTML = `${back}${cards}${front(i)}<span class="label"><b>${s.name}</b><span>${s.line}</span></span>`; b.addEventListener('click', () => open(s, b)); root.append(b); els.push(b);
+  });
+  async function open(s, b) {
+    opener = b; const r = b.getBoundingClientRect(), W = innerWidth, H = innerHeight; dlg.style.setProperty('--c', `${r.top}px ${W - r.right}px ${H - r.bottom}px ${r.left}px`);
+    dlg.innerHTML = `<button class="shut" type="button">Close</button><div class="in-side"><h2 id="open-name">${s.name}</h2><ul>${s.facts.map((f) => `<li>${f}</li>`).join('')}</ul>${[s.link, s.link2].filter(Boolean).map(([h, t]) => `<p><a class="ticket" href="${h}" target="_blank" rel="noopener">${t}</a></p>`).join('')}</div><div class="spread">${s.text ? `<div class="print text">${s.text}</div>` : s.pics.map(([p, alt], k) => `<button type="button" class="print" data-k="${k}"><img src="${P}${p}.webp" alt="${alt}"></button>`).join('')}</div>`;
+    const prints = [...dlg.querySelectorAll('.print')]; let cur = 0;
+    const place = () => { let j = 0; prints.forEach((p, k) => { const big = k === cur, n = prints.length - 1, f = Math.min(0.225, 0.94 / n); p.setAttribute('aria-current', big); p.style.zIndex = big ? 1 : 2; p.style.transform = big ? 'none' : `translate(${j++ * (f * 100 + 1.6)}%, calc(var(--u) * 905)) scale(${f})`; }); };
+    prints.forEach((p, k) => { p.style.transform = `translate(calc(${r.left + r.width / 2}px - 60vw), 40vh) scale(.3) rotate(${(k - 1) * 6}deg)`; p.addEventListener('click', () => { cur = k; place(); }); });
+    dlg.querySelector('.shut').addEventListener('click', shut); dlg.onkeydown = (e) => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d && prints.length > 1) { e.preventDefault(); cur = (cur + d + prints.length) % prints.length; place(); prints[cur].focus({ preventScroll: true }); } };
+    dlg.showModal(); dlg.scrollTop = 0; dlg.getBoundingClientRect(); dlg.classList.add('in'); requestAnimationFrame(place); document.documentElement.style.overflow = 'hidden';
+  }
+  const shut = () => { dlg.classList.remove('in'); document.documentElement.style.overflow = ''; setTimeout(() => dlg.close(), still ? 0 : 300); }; dlg.addEventListener('cancel', (e) => { e.preventDefault(); shut(); }); dlg.addEventListener('close', () => { dlg.innerHTML = ''; opener?.focus({ preventScroll: true }); });
+  let done = false; async function ready() { if (done) return; done = true; for (const im of root.querySelectorAll('img[data-src]')) im.src = im.dataset.src; for (const c of root.querySelectorAll('canvas[data-pic]')) { stage ? await stage.card(c.dataset.pic, c) : c.remove(); await new Promise(requestAnimationFrame); } }
+  return { els, ready };
+}

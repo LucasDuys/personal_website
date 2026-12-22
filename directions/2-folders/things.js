@@ -13,6 +13,7 @@ const ext = (shape, depth, bevel = .02, seg = 3) => { const g = new T.ExtrudeGeo
 const PH = 1.62; // pocket height
 const backGeo = ext(outline(FW, FH, 1.15, .27), .035), pockGeo = ext(outline(FW, PH, 1.5, .17, .17, .4, true), .03);
 backGeo.boundingSphere = pockGeo.boundingSphere = new T.Sphere(new T.Vector3(), 3);
+const lidGeo = ext(outline(FW, FH - .04, 1.5, 0, .17), .035); lidGeo.boundingSphere = backGeo.boundingSphere;
 const spineGeo = ext(outline(FW - .02, .16, .3, 0, .07), .1, .03);
 
 /** One sheet in the world or in a folder. All springs are in its parent's space. */
@@ -55,7 +56,7 @@ export class Folder {
     this.back = new T.Mesh(backGeo, solid(back, .5, .03)); this.g.add(this.back);
     const spine = new T.Mesh(spineGeo, solid(shut ? pocket : back, .45, .03)); spine.position.set(0, -FH / 2 + .08, .02); this.g.add(spine);
     this.hinge = new T.Group(); this.hinge.position.set(0, -FH / 2 + .01, .12); this.g.add(this.hinge);
-    this.pocket = new T.Mesh(pockGeo, shut ? solid(pocket, .5, .04) : frost(pocket, back, glow, PH)); this.pocket.position.y = PH / 2; this.hinge.add(this.pocket);
+    this.pocket = new T.Mesh(shut ? lidGeo : pockGeo, shut ? solid(pocket, .5, .04) : frost(pocket, back, glow, PH)); this.pocket.position.y = (shut ? FH - .04 : PH) / 2; this.hinge.add(this.pocket);
     this.cards = cards.map((c, i) => { const k = new Card({ w: 3.12, h: 2.02, r: .09, ...c }, this.g); k.i = i; return k; });
     for (const k of ['x', 'y']) this[k] = new S(0, 70, 13); this.z = new S(0, 120, 16); for (const k of ['rx', 'ry']) this[k] = new S(0, 150, 13); this.rz = new S(0, 80, 11); this.s = new S(1, 90, 15);
     this.open = new S(.09, 240, 13); this.peek = new S(0, 170, 17); this.fan = new S(0, 170, 17); this.hover = -1; this.floor = 0; this.air = false; this.on = false; this.leanX = this.leanY = 0; this.alpha = 1;
@@ -67,7 +68,7 @@ export class Folder {
   cardTargets() {
     const n = this.cards.length, pk = this.peek.x, fn = this.fan.x;
     for (const c of this.cards) { if (c.out) continue; const i = c.i, q = n > 1 ? (i / (n - 1) - .5) * 2 : 0, hov = this.hover === i ? fn : 0;
-      const y0 = .06 + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
+      const y0 = (this.shut ? -.2 : .06) + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
       c.x.t = mix((rnd(i + this.tint.x * 9) - .5) * .06, n > 1 ? q * .86 : .1, fn) + hov * q * .12; c.y.t = mix(y0, .86 - .2 * q * q, fn) + hov * .42;
       c.rz.t = mix((rnd(i * 3 + this.tint.y * 7) - .5) * .02, n > 1 ? -q * .2 : -.07, fn) * (1 - hov * .55); c.z.t = .075 + i * .034 + hov * .05 * (n - i); c.s.t = 1; c.rx.t = this.open.x * .35; c.ry.t = 0; }
   }
@@ -107,7 +108,7 @@ export class Band {
       for (let i = 1; i < N - 1; i++) { if (i === this.grab) continue; this.dx[i] += this.vx[i] * h; this.dy[i] += this.vy[i] * h; } }
     for (let i = 0; i < N; i++) e += Math.abs(this.dx[i]) + Math.abs(this.dy[i]); this.live = e; }
   apply() { const N = this.N, open = this.f.open.x, b = -FH / 2 - .012, top = FH / 2 + .015;
-    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = y - b < PH ? Math.sin(open) * Math.max(0, y + FH / 2) : Math.sin(open) * PH * clamp((top - y) / (top - b - PH)); const z = .2 + (t < .001 || t > .999 ? -.12 : up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
+    for (let i = 0; i < N; i++) { const t = i / (N - 1), y = mix(b, top, t) + this.dy[i], up = Math.sin(open) * Math.max(0, y + FH / 2) * (1 - t ** 9); const z = .2 + (t < .001 || t > .999 ? -.12 : up + .5 * Math.hypot(this.dx[i], this.dy[i]) * .25);
       const w = .062 / (1 + Math.abs(this.dx[i]) * .25), x = this.bx + this.dx[i], j = Math.min(N - 2, i), tx = this.dx[j + 1] - this.dx[j], ty = (top - b) / (N - 1) + this.dy[j + 1] - this.dy[j], l = Math.hypot(tx, ty); const nx = ty / l * w, ny = -tx / l * w; this.p.array.set([x - nx, y - ny, z, x + nx, y + ny, z], i * 6); }
     this.p.needsUpdate = true; }
 }

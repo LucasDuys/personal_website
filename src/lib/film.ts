@@ -2,8 +2,8 @@
  * The front-page film.
  *
  * One WebGL points program morphing a field of stage dust through three
- * figures as the visitor scrolls: the spotlight ring, the rising trajectory,
- * and the LD mark. The grammar is ported from the Kenward front page and the
+ * figures as the visitor scrolls: a crowd of ten thousand with two of them
+ * lit, the spotlight ring, and the rising trajectory. The grammar is ported from the Kenward front page and the
  * Stacklink run scene: scroll owns the timeline, the DOM owns every word, the
  * canvas owns light and dust and nothing that has to be read.
  *
@@ -45,12 +45,12 @@ export function readFilmTokens(): FilmTokens {
 }
 
 const VERT = `
-attribute vec3 aDust; attribute vec3 aRing; attribute vec3 aArc; attribute vec3 aMark;
-attribute float aSeed; attribute float aAccent;
+attribute vec3 aDust; attribute vec3 aCrowd; attribute vec3 aRing; attribute vec3 aArc;
+attribute float aSeed; attribute float aAccent; attribute float aBacked;
 uniform float uProgress; uniform float uTime; uniform float uVelocity;
 uniform float uSize; uniform float uOpacity; uniform float uAspect; uniform float uFit;
 uniform float uCalm;
-varying float vFade; varying float vAccent;
+varying float vFade; varying float vAccent; varying float vCore;
 
 float ease(float t) { return t * t * (3.0 - 2.0 * t); }
 
@@ -58,22 +58,25 @@ void main() {
   /* Each figure finishes forming BEFORE its caption arrives; the caption
      beats then drain the field away so the words stand alone. */
   float d = (fract(aSeed * 71.3) - 0.5) * 0.06;
-  float wRing = smoothstep(0.12 + d, 0.26 + d, uProgress);
-  float wArc  = smoothstep(0.36 + d, 0.50 + d, uProgress);
-  float wMark = smoothstep(0.60 + d, 0.74 + d, uProgress);
+  float wCrowd = smoothstep(0.08 + d, 0.24 + d, uProgress);
+  float wRing  = smoothstep(0.42 + d, 0.54 + d, uProgress);
+  float wArc   = smoothstep(0.64 + d, 0.77 + d, uProgress);
 
-  /* At rest each point sets off toward the ring on its own phase and fades
+  /* At rest each point sets off toward the crowd on its own phase and fades
      before it lands, so the respawn is invisible and the field never settles. */
   float idle = 1.0 - smoothstep(0.0, 0.12, uProgress);
   float fall = fract(uTime * (0.05 + 0.06 * fract(aSeed * 7.7)) + aSeed);
-  vec3 dust = mix(aDust, aRing, ease(fall) * 0.42 * idle);
+  vec3 dust = mix(aDust, aCrowd, ease(fall) * 0.42 * idle);
   dust.x += sin(aSeed * 6.28318 + uTime * 0.4) * 0.03 * idle;
   dust.y += cos(aSeed * 9.4 + uTime * 0.31) * 0.025 * idle;
   float idleAlpha = mix(1.0, 0.25 + 0.75 * sin(3.14159 * fall), idle);
 
-  vec3 p = mix(dust, aRing, wRing);
+  vec3 p = mix(dust, aCrowd, wCrowd);
+  /* A wave runs back through the crowd as it stands. */
+  float stands = wCrowd * (1.0 - wRing);
+  p.y += sin(aCrowd.z * 16.0 + uProgress * 46.0) * 0.022 * stands;
+  p = mix(p, aRing, wRing);
   p = mix(p, aArc, wArc);
-  p = mix(p, aMark, wMark);
 
   /* The dolly. The camera pushes in over the whole journey and the velocity
      of the scroll stretches the field along y, so a flick reads as travel. */
@@ -97,20 +100,27 @@ void main() {
   xy.x /= uAspect;
 
   gl_Position = vec4(xy, 0.0, 1.0);
-  vAccent = aAccent * wArc * (1.0 - wMark * 0.7);
+  /* Two of ten thousand. They light once everyone is standing. */
+  float backed = aBacked * smoothstep(0.24, 0.29, uProgress) * (1.0 - smoothstep(0.42, 0.47, uProgress));
+  vCore = backed;
+  vAccent = max(aAccent * wArc, backed);
   float speed = min(1.0, abs(uVelocity) * 2.2);
   gl_PointSize = min(12.0, uSize * persp * (0.7 + 1.3 * fract(aSeed * 7.31))
-    * (1.0 + speed * 0.45) * (1.0 + vAccent * 0.7));
-  vFade = (0.3 + 0.7 * fract(aSeed * 3.7)) * uOpacity * idleAlpha * (1.0 + vAccent * 0.5);
+    * (1.0 + speed * 0.45) * (1.0 + aAccent * wArc * 0.7)) * mix(1.0, 0.62, stands) + backed * uSize * 7.0;
+  float evenly = mix(0.3 + 0.7 * fract(aSeed * 3.7), 1.0 + 0.55 * aCrowd.z, stands * 0.85);
+  vFade = evenly * uOpacity * idleAlpha * (1.0 + aAccent * wArc * 0.5) * (1.0 + backed * 2.0);
 }`;
 
 const FRAG = `
 precision mediump float;
 uniform vec3 uColor; uniform vec3 uAccentColor;
-varying float vFade; varying float vAccent;
+varying float vFade; varying float vAccent; varying float vCore;
 void main() {
   float dist = length(gl_PointCoord - 0.5);
   float a = smoothstep(0.5, 0.14, dist) * vFade;
+  /* A backed one is a small bright body with light around it. */
+  float body = smoothstep(0.15, 0.1, dist) + 0.4 * pow(max(0.0, 1.0 - dist * 2.0), 2.4);
+  a = mix(a, body, vCore);
   if (a < 0.004) discard;
   gl_FragColor = vec4(mix(uColor, uAccentColor, vAccent), a);
 }`;
@@ -124,11 +134,17 @@ function figures(n: number) {
   let state = 42;
   const rnd = () => ((state = (state * 1664525 + 1013904223) >>> 0) / 4294967296);
   const dust = new Float32Array(n * 3);
+  const crowd = new Float32Array(n * 3);
+  const backed = new Float32Array(n);
   const ring = new Float32Array(n * 3);
   const arc = new Float32Array(n * 3);
-  const mark = new Float32Array(n * 3);
   const seed = new Float32Array(n);
   const accent = new Float32Array(n);
+
+  /* The crowd: one point per applicant, in rows that run back from the front of
+     the stage. Two in the front row, side by side, are the ones who got backed. */
+  const COLS = 125;
+  const rows = Math.ceil(n / COLS);
 
   /* The trajectory's four knots: TU/e, Stacklink, Cape, Antler. They are the
      only points the accent color ever touches. */
@@ -141,6 +157,20 @@ function figures(n: number) {
        dust actually sits in a beam of stage light. */
     const dy = (rnd() ** 0.8) * 2.2 - 1.15;
     dust.set([(rnd() * 2 - 1) * 2.1, dy, (rnd() * 2 - 1) * 0.55], i * 3);
+
+    const col = i % COLS;
+    const row = Math.floor(i / COLS);
+    const back = row / (rows - 1);
+    const small = 1 / (1 + back * 3.4);
+    crowd.set(
+      [
+        ((col + (row % 2) * 0.5) / (COLS - 1) - 0.5) * 7.6 * small + (rnd() - 0.5) * 0.012 * small,
+        -0.98 + (1 - small) * 1.78 + (rnd() - 0.5) * 0.012 * small,
+        -back,
+      ],
+      i * 3,
+    );
+    backed[i] = row === 2 && (col === 61 || col === 63) ? 1 : 0;
 
     /* Ring: the spotlight aperture, with a vertical beam through it. */
     const rp = rnd();
@@ -177,34 +207,8 @@ function figures(n: number) {
       i * 3,
     );
     accent[i] = isKnot && rnd() < 0.5 ? 1 : 0;
-
-    /* Mark: the LD monogram as four strokes, plus a faint halo. */
-    const mp = rnd();
-    const thick = () => (rnd() - 0.5) * 0.05;
-    if (mp < 0.88) {
-      // Stroke lengths: L-stem 1.0, L-foot 0.42, D-stem 1.0, D-bowl ~1.62.
-      const pick = rnd() * 4.04;
-      let x: number;
-      let y: number;
-      if (pick < 1.0) {
-        x = -0.62; y = pick - 0.5; // L stem
-      } else if (pick < 1.42) {
-        x = -0.62 + (pick - 1.0); y = -0.5; // L foot
-      } else if (pick < 2.42) {
-        x = 0.02; y = pick - 1.42 - 0.5; // D stem
-      } else {
-        const a = ((pick - 2.42) / 1.62) * Math.PI - Math.PI / 2; // D bowl
-        x = 0.02 + Math.cos(a) * 0.5;
-        y = Math.sin(a) * 0.5;
-      }
-      mark.set([x + thick(), y + thick(), (rnd() - 0.5) * 0.05], i * 3);
-    } else {
-      const a = rnd() * Math.PI * 2;
-      const r = 0.95 + rnd() * 0.85;
-      mark.set([Math.cos(a) * r, Math.sin(a) * r * 0.7, (rnd() - 0.5) * 0.5], i * 3);
-    }
   }
-  return { dust, ring, arc, mark, seed, accent };
+  return { dust, crowd, ring, arc, seed, accent, backed };
 }
 
 const ratio = () => Math.min(devicePixelRatio || 1, 1.25);
@@ -251,7 +255,7 @@ export class FilmScene {
     gl.linkProgram(program);
     gl.useProgram(program);
 
-    this.count = Math.min(innerWidth, innerHeight * 1.6) < 720 ? 2000 : 3600;
+    this.count = 10_000; // the crowd is counted, so it is the same on every screen
     const f = figures(this.count);
     const attach = (name: string, data: Float32Array, size: number) => {
       const loc = gl.getAttribLocation(program, name);
@@ -264,7 +268,8 @@ export class FilmScene {
     attach('aDust', f.dust, 3);
     attach('aRing', f.ring, 3);
     attach('aArc', f.arc, 3);
-    attach('aMark', f.mark, 3);
+    attach('aCrowd', f.crowd, 3);
+    attach('aBacked', f.backed, 1);
     attach('aSeed', f.seed, 1);
     attach('aAccent', f.accent, 1);
 
@@ -277,7 +282,7 @@ export class FilmScene {
 
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE); // additive: dust is light on a black stage
-    gl.uniform1f(this.uniforms.uOpacity, 0.62);
+    gl.uniform1f(this.uniforms.uOpacity, 0.4);
 
     const tokens = readFilmTokens();
     this.background = tokens.background;
@@ -335,7 +340,7 @@ export class FilmScene {
     const aspect = w / h;
     gl.uniform1f(this.uniforms.uAspect, aspect);
     gl.uniform1f(this.uniforms.uFit, Math.max(0.5, Math.min(1, aspect / 1.15)));
-    gl.uniform1f(this.uniforms.uSize, 4.6 * ratio());
+    gl.uniform1f(this.uniforms.uSize, 3.7 * ratio());
     this.renderOnce();
   }
 

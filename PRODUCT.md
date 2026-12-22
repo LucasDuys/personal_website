@@ -50,6 +50,8 @@ Most visitors will arrive from GitHub, LinkedIn, an application, or a direct int
 - The Gate grant awarded at the Kickoff EHV Ventures Demo Day.
 - Antler describes ONE as a cohort of roughly 100 founders selected from about 10,000 applicants across Europe.
 - User-provided Cape outcomes include reducing agent token usage from 190k to 1.2k per run and scaling a pipeline from 20 inputs in 55 seconds at under 50% accuracy to 10,000 inputs in about 8 seconds at 98% accuracy.
+- Athren Recall is public at athren.nl/athren-recall and has its own section, led by its launch film. The site says what the app does today and does not call replies instant.
+- Model experiments (robots and the like) stay off this site.
 - Athren's public claims are the ones on athren.nl: the shipment email arrives with the invoice, the packing list and the bill of lading; every value comes from a document; it proposes the commodity code; it asks what the invoice does not say; the declarant files and Athren files nothing, since whoever lodges a declaration answers for it, AI or not. No customers or results are public and none should be fabricated. The old experimentation claims (funnel leaks, twenty experiments a month) are retired.
 
 ## Product Principles

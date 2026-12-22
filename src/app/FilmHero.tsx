@@ -139,10 +139,11 @@ export default function FilmHero() {
   return (
     <section id="top" ref={section} className="film" aria-label="Introduction">
       <p className="sr-only">
-        Scroll to play the opening film. Stage dust gathers into a spotlight ring for the TU/e
-        Contest where Stacklink placed second of seventy teams, rises along a trajectory through
-        the Cape engineering work, and settles into the LD mark as Lucas is selected for Antler
-        ONE. What he is building now, and the full record, follow below.
+        Scroll to play the opening film. Ten thousand points of dust stand as a crowd and two of
+        them light up: Lucas and his co-founder, backed by Antler out of 10,000 applicants. The dust
+        gathers into a spotlight ring for the TU/e Contest, where Stacklink placed second of seventy
+        teams, and rises along a trajectory through the Cape engineering work. What he is building
+        now, and the full record, follow below.
       </p>
 
       <div ref={stage} className="film-stage">
@@ -154,8 +155,7 @@ export default function FilmHero() {
             <span>Lucas</span> <span>Duys</span>
           </h1>
           <p className="film-summary">
-            Building Athren, which prepares customs declarations from the shipment email. Antler
-            ONE, September 2026.
+            Building in stealth right now. Backed by Antler.
           </p>
           <a className="film-action" href="#now">
             What I&apos;m building
@@ -163,6 +163,27 @@ export default function FilmHero() {
         </div>
 
         <div className="film-cap film-cap-0">
+          <a className="cap-brand" href="https://www.antler.co/continental-europe">
+            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+              <rect width="24" height="24" rx="5.5" fill="currentColor" />
+              <path
+                d="M7.2 17.4 12 6.9l4.8 10.5"
+                fill="none"
+                stroke="var(--ground)"
+                strokeWidth="2.1"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <span>Backed by Antler</span>
+            <span aria-hidden="true" className="cap-brand-arrow">↗</span>
+          </a>
+          <p className="cap-label">Antler ONE, September 2026</p>
+          <p className="cap-figure">2 of 10,000</p>
+          <p className="cap-line">applicants got backed this cohort: my co-founder and me.</p>
+        </div>
+
+        <div className="film-cap film-cap-1">
           <a className="cap-brand" href="https://stacklink.nl">
             <svg viewBox="0 0 374 274" width="30" height="22" aria-hidden="true">
               <path
@@ -178,7 +199,7 @@ export default function FilmHero() {
           <p className="cap-line">€5,500 won across the TU/e Contest prize and The Gate grant.</p>
         </div>
 
-        <div className="film-cap film-cap-1">
+        <div className="film-cap film-cap-2">
           <a className="cap-brand" href="https://cape.io">
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
               <path
@@ -192,27 +213,6 @@ export default function FilmHero() {
           <p className="cap-label">Agent engineering</p>
           <p className="cap-figure">500×</p>
           <p className="cap-line">More inputs, while runtime fell from 55s to about 8s at 98% accuracy.</p>
-        </div>
-
-        <div className="film-cap film-cap-2">
-          <a className="cap-brand" href="https://www.antler.co/continental-europe">
-            <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-              <rect width="24" height="24" rx="5.5" fill="currentColor" />
-              <path
-                d="M7.2 17.4 12 6.9l4.8 10.5"
-                fill="none"
-                stroke="var(--ground)"
-                strokeWidth="2.1"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-            <span>Antler ONE</span>
-            <span aria-hidden="true" className="cap-brand-arrow">↗</span>
-          </a>
-          <p className="cap-label">September 2026</p>
-          <p className="cap-figure">1 of ~100</p>
-          <p className="cap-line">founders selected from about 10,000 applicants across Europe.</p>
         </div>
 
         <p className="film-cue" aria-hidden="true">

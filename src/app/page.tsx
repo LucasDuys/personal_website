@@ -1,25 +1,20 @@
 /*
-  THESIS: A career told as one scroll-driven film, then read as a page. The film carries the
-  headline figures; below it the page says what I am building and why, proves it in one record,
-  and closes on a way to talk. Nothing is said twice, no project appears in two sections, and
-  nothing below the film hides behind a reveal: a visitor without JavaScript reads the same CV.
+  THESIS: A career told as scenes, then read as a record. The film carries the headline figures;
+  a talk that turns its back and a working demo say what I do now; the record proves the rest.
   OWN-WORLD: Black Cut. Pure black ground, warm-white ink, one cobalt signal, Geist with mono
   figures, sharp corners, real photography.
-  STORY: Dust gathers into the spotlight ring (2nd of 70), rises along the trajectory (Cape,
-  500x), seals into the LD mark (Antler ONE), then the real stage photograph lands. The page
-  then reads in order: what I am building now (Athren, and the rule underneath it), the record
-  (Cape, Stacklink, two hackathons, TU/e), the award photograph, and the ask.
-  FIRST VIEWPORT: Name at display scale lower-left over the breathing dust field, kicker above,
-  one line of summary and the record link below, an honest progress rail on the right edge.
-  FORM: Kenward film grammar, hand-rolled: 300svh sticky stage, one scroll listener writing CSS
-  vars and shader uniforms, render-on-demand points, reduced-motion static cut in pure CSS.
-  Below the film: plain sections, one type scale, one spacing scale, and one authored moment:
-  the film's dust returns and forms a screen with athren.nl live inside it. No word waits on it.
+  STORY: Ten thousand points stand as a crowd and two light up (Antler), the dust gathers into
+  the spotlight ring (2nd of 70) and rises along the trajectory (Cape, 500x). Then it becomes a
+  photograph of a real stage, and that photograph becomes the same man from behind: building in
+  stealth, and that is all the page says about it. Then Recall, which the visitor plays instead
+  of reads. Then the record, and the ask.
+  RULE: the company in stealth is not named here, nor what it does, who for, or with whom.
 */
 
 import Image from 'next/image';
-import AthrenScreen from './AthrenScreen';
 import BookCal from './BookCal';
+import Recall from './Recall';
+import Turn from './Turn';
 import FilmHero from './FilmHero';
 
 export default function Home() {
@@ -31,6 +26,7 @@ export default function Home() {
         <a className="monogram" href="#top" aria-label="LD, Lucas Duys home">LD</a>
         <nav className="primary-nav" aria-label="Primary navigation">
           <a href="#now">Now</a>
+          <a href="#recall">Recall</a>
           <a href="#experience">Record</a>
           <a href="#contact">Contact</a>
         </nav>
@@ -40,55 +36,10 @@ export default function Home() {
       <main id="main-content">
         <FilmHero />
 
-        {/* The film's payoff: the abstraction resolves into the real stage.
-            The numbers were just said; this band carries only the moment. */}
-        <section className="photo-band" aria-label="TU/e Contest 2026 stage photography">
-          <figure>
-            <picture>
-              <source media="(max-width: 680px)" srcSet="/images/me/stage-pitch-900.avif" type="image/avif" />
-              <source srcSet="/images/me/stage-pitch-1800.avif" type="image/avif" />
-              {/* The static export uses explicit AVIF sources instead of a runtime image optimizer. */}
-              <img
-                src="/images/me/stage-pitch.jpg"
-                alt="Lucas pitching Stacklink on stage at the TU/e Contest 2026 finale"
-                width={2048}
-                height={1152}
-                decoding="async"
-              />
-            </picture>
-            <figcaption className="frame">Pitching Stacklink at the TU/e Contest 2026 finale</figcaption>
-          </figure>
-        </section>
+        {/* The film's payoff: its dust becomes a real stage, and then a turned back. */}
+        <Turn />
 
-        {/* What I am building, and the rule underneath it. Every claim here is
-            on athren.nl already, and the screen under the words is athren.nl
-            itself, live, so the product speaks for itself and the copy does
-            not have to restate it. */}
-        <section className="now" id="now" aria-labelledby="now-title">
-          <div className="frame now-head">
-            <h2 id="now-title">Software that prepares customs declarations, and files nothing.</h2>
-            <div className="now-copy">
-              <p>
-                I am building <a href="https://athren.nl">Athren</a> with{' '}
-                <a href="https://athren.nl/team">Timothy Thomas</a>, for customs brokers in
-                Germany and the Netherlands. Their work arrives as email: an invoice, a packing
-                list, a bill of lading. Athren turns that into a prepared declaration, every
-                value from a document, a proposed commodity code, and a question for whatever
-                the invoice leaves out.
-              </p>
-              <p>
-                The declarant still files, because whoever lodges a declaration answers for it,
-                AI or not. It is the rule I keep building around: software does the work, a
-                person decides. We are building it in the{' '}
-                <a href="https://www.antler.co/continental-europe">Antler ONE</a> cohort that
-                started this September.
-              </p>
-            </div>
-          </div>
-          <div className="frame">
-            <AthrenScreen />
-          </div>
-        </section>
+        <Recall />
 
         {/* One record. Every venture appears here exactly once, with its role,
             its evidence, and its imagery together; the film above carries the
@@ -98,6 +49,23 @@ export default function Home() {
             <h2 id="record-title" className="section-title">The record</h2>
 
             <ol className="experience-list">
+              <li>
+                <p className="period">2026</p>
+                <div className="role">
+                  <h3>Founder</h3>
+                  <p>In stealth</p>
+                </div>
+                <div className="role-detail">
+                  <p className="impact-statement">Backed by Antler.</p>
+                  <dl className="figures" aria-label="Antler ONE, September 2026 cohort">
+                    <div>
+                      <dt>2 of 10,000</dt>
+                      <dd>applicants backed this cohort: my co-founder and me</dd>
+                    </div>
+                  </dl>
+                </div>
+              </li>
+
               <li>
                 <p className="period">2026</p>
                 <div className="role">
@@ -162,6 +130,13 @@ export default function Home() {
                       <Image src="/images/projects/sl-sql.png" alt="Stacklink SQL connector view" width={1600} height={884} sizes="(max-width: 880px) 50vw, 27vw" />
                       <Image src="/images/projects/sl-watch.png" alt="Stacklink agent activity view" width={1600} height={889} sizes="(max-width: 880px) 50vw, 27vw" />
                     </div>
+                    <Image
+                      src="/images/me/award.jpg"
+                      alt="Lucas receiving the TU/e Contest First Runner-Up award on stage"
+                      width={2048}
+                      height={1152}
+                      sizes="(max-width: 880px) 100vw, 55vw"
+                    />
                   </div>
                   <p className="working-set">TypeScript, Go, Postgres, RAG, ACLs</p>
                 </div>
@@ -217,30 +192,6 @@ export default function Home() {
               </li>
             </ol>
           </div>
-        </section>
-
-        {/* The award, and the interview after it, trophy in hand: two moments of
-            one contest, set at one height so the pair reads as a single band. */}
-        <section className="photo-band" aria-label="TU/e Contest award photography">
-          <figure>
-            <div className="photo-pair">
-              <Image
-                src="/images/me/award.jpg"
-                alt="Lucas receiving the TU/e Contest First Runner-Up award on stage"
-                width={2048}
-                height={1152}
-                sizes="(max-width: 680px) 100vw, 70vw"
-              />
-              <Image
-                src="/images/me/tue-interview.jpg"
-                alt="Lucas interviewed on camera, holding the TU/e Contest trophy"
-                width={1152}
-                height={1536}
-                sizes="(max-width: 680px) 100vw, 30vw"
-              />
-            </div>
-            <figcaption className="frame">Receiving the First Runner-Up award at the TU/e Contest 2026, then on camera with the trophy</figcaption>
-          </figure>
         </section>
 
         {/* The ask, once the record has made its case: the person, the address,

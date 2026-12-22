@@ -13,12 +13,12 @@ function live(now) {   // runs only while something moves
 function draw(now = performance.now()) {
   if (!days.length) return; const N = days.length, k = Math.min(devicePixelRatio, 3), W = Math.round(cv.clientWidth * k), H = Math.round(cv.clientHeight * k), top = tag.offsetHeight * k * 1.25;
   if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; } else c.clearRect(0, 0, W, H);
-  const step = W / N, gap = step < 2.6 * k ? 0 : step * .3, max = Math.max(...bars), unit = (H - top) / max, seam = unit > 2.6 * k ? Math.max(1, Math.round(k * .5)) : 0;
+  const step = W / N, gap = step < 2.6 * k ? 0 : step * .3, max = Math.max(...bars), LIFT = 14 * k, unit = (H - top - LIFT) / max, seam = unit > 2.6 * k ? Math.max(1, Math.round(k * .5)) : 0;
   const rest = days.findLastIndex(([, n]) => n), i = at < 0 ? rest : at, front = drawn * (N + WAVE); let sum = 0;
   c.fillStyle = css;
   bars.forEach((n, d) => {
     const g = Math.min(1, Math.max(0, (front - d) / WAVE)), x = Math.round(d * step), w = Math.max(1, Math.round((d + 1) * step - gap) - x); if (!g) return;
-    const near = lift ? Math.exp(-(((d - mx) / 9) ** 2)) * lift : 0, rise = near * 14 * k; let tip = H;
+    const near = lift ? Math.exp(-(((d - mx) / 9) ** 2)) * lift : 0, rise = near * LIFT; let tip = H;
     c.globalAlpha = 1 - .62 * lift * (1 - Math.max(near, d === at ? 1 : 0));
     if (!n) { c.fillStyle = '#c9c9cd'; c.fillRect(x, H - k, w, k); c.fillStyle = css; }
     else if (g === 1) { sum += n; const h = Math.max(3 * k, n * unit); tip = H - h - rise; c.fillRect(x, tip, w, h); }   // the day has landed: one bar

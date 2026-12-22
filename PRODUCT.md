@@ -5,3 +5,4 @@
 - Cape.io, AI engineering intern: 20 to 10,000 inputs per run, 55 to about 8 seconds, 98 percent accuracy; 190k to 1.2k tokens.
 - Recall: a Mac app that remembers pages and chats. No company name, no link, no privacy or speed claims.
 - No robot or model experiments, no taglines, no numbers without a source.
+- GitHub: GitHub's own count of contributions, live, as plain numbers per day. Never repository names, messages or organisations: they give the company away. If GitHub fails, the section is left out.

@@ -25,16 +25,13 @@ export function mat(o) {
 export const ADD = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor };
 
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(35, 16 / 9, 0.12, 260);
-let renderer, rt, post, postScene, postCam; let W = 1, H = 1, q = 1;
-export const size = () => ({ W, H, q });
+let renderer, post, postScene, postCam, cam, VW = 1, VH = 1;
 
-export function start(canvas) {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
-  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false;
-  scene.background = new THREE.Color().setRGB(0.0010, 0.0017, 0.0060);
-  rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
-  post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: rt.texture }, r: { value: new THREE.Vector2() }, uT: U.uT, uBloom: { value: 1 }, uVig: { value: 1 } },
+export function start() {
+  renderer = new THREE.WebGLRenderer({ antialias: false, alpha: false, depth: false, powerPreference: 'high-performance' });
+  renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.autoClear = false; renderer.setPixelRatio(1);
+  scene.background = new THREE.Color().setRGB(0.00121, 0.00182, 0.00402);
+  post = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, r: { value: new THREE.Vector2() }, uT: U.uT, uBloom: { value: 1 }, uVig: { value: 1 } },
     vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = vec4(position.xy, 0., 1.); }',
     fragmentShader: /* glsl */`
       varying vec2 v; uniform sampler2D t; uniform vec2 r; uniform float uT, uBloom, uVig;
@@ -53,23 +50,29 @@ export function start(canvas) {
   postScene = new THREE.Scene(); postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), post); m.frustumCulled = false; postScene.add(m);
   return renderer;
 }
-export function resize(w, h, quality) {
-  W = w; H = h; q = quality; const cap = Math.min(window.devicePixelRatio || 1, Math.sqrt(3.75e6 / (w * h))), pr = Math.max(0.5, cap * q);
-  renderer.setPixelRatio(pr); renderer.setSize(w, h, false); const x = Math.floor(w * pr), y = Math.floor(h * pr);
-  rt.samples = q > 0.8 ? 4 : 2; rt.setSize(x, y); rt.dispose(); post.uniforms.r.value.set(x, y); camera.aspect = w / h;
+
+// One picture on the page: its own camera, its own canvas in the layout, drawn by the one shared renderer.
+export class View {
+  constructor(canvas, o) { Object.assign(this, { canvas, cam: new THREE.PerspectiveCamera(30, 1, 0.12, 260), rt: null, w: 0, h: 0, x: 0, y: 0, on: false, t: 0, seen: 0, vig: 1, ptr: V3(0, -99, 0), ptrA: 0, rip: Array.from({ length: 8 }, () => new THREE.Vector4(0, 0, 0, -99)) }, o); this.ctx = canvas.getContext('2d', { alpha: false }); }
+  size(q) { const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return; const pr = Math.min(devicePixelRatio || 1, 2, Math.sqrt(3.75e6 / (w * h))) * q, x = Math.round(w * pr), y = Math.round(h * pr); this.w = w; this.h = h; this.cam.aspect = w / h; if (x !== this.x || y !== this.y) { this.x = this.canvas.width = x; this.y = this.canvas.height = y; this.free(); } }
+  free() { this.rt?.dispose(); this.rt = null; }
+  use() { cam = this.cam; VW = this.w; VH = this.h; }
+  draw() {
+    if (!this.rt) this.rt = new THREE.WebGLRenderTarget(this.x, this.y, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
+    const s = renderer.getSize(TWO2); if (s.x < this.x || s.y < this.y) renderer.setSize(Math.max(s.x, this.x), Math.max(s.y, this.y), false);
+    U.uPx.value = 2 * Math.tan(this.cam.fov * Math.PI / 360) / this.y; renderer.setRenderTarget(this.rt); renderer.clear(); renderer.render(scene, this.cam);
+    post.uniforms.t.value = this.rt.texture; post.uniforms.r.value.set(this.x, this.y); post.uniforms.uVig.value = this.vig; renderer.setRenderTarget(null); renderer.setViewport(0, 0, this.x, this.y); renderer.setScissorTest(true); renderer.setScissor(0, 0, this.x, this.y); renderer.render(postScene, postCam); renderer.setScissorTest(false);
+    const H = renderer.domElement.height; this.ctx.drawImage(renderer.domElement, 0, H - this.y, this.x, this.y, 0, 0, this.x, this.y); // the picture belongs to the page and scrolls with it
+  }
 }
-export function render() {
-  U.uPx.value = 2 * Math.tan(camera.fov * Math.PI / 360) / post.uniforms.r.value.y;
-  renderer.setRenderTarget(rt); renderer.clear(); renderer.render(scene, camera);
-  renderer.setRenderTarget(null); renderer.render(postScene, postCam);
-}
+const TWO2 = new THREE.Vector2();
 export const info = () => renderer.info;
-// where a point of the page lies on the plane z of the world, for the camera as it stands
-const N0 = V3(), D0 = V3(); export function onPlane(x, y, z) { N0.set(x / W * 2 - 1, 1 - y / H * 2, 0.5).unproject(camera); D0.subVectors(N0, camera.position); return V3().copy(camera.position).addScaledVector(D0, (z - camera.position.z) / D0.z); }
-export function toScreen(v) { N0.copy(v).project(camera); return [(N0.x + 1) / 2 * W, (1 - N0.y) / 2 * H]; }
+// where a point of the page (px in the picture in use) lies on the plane z of its world
+const N0 = V3(), D0 = V3(); export function onPlane(x, y, z) { N0.set(x / VW * 2 - 1, 1 - y / VH * 2, 0.5).unproject(cam); D0.subVectors(N0, cam.position); return V3().copy(cam.position).addScaledVector(D0, (z - cam.position.z) / D0.z); }
+export function toScreen(v) { N0.copy(v).project(cam); return [(N0.x + 1) / 2 * VW, (1 - N0.y) / 2 * VH]; }
 
 
 const texLoader = new THREE.TextureLoader();
 export function tex(url, srgb = true) { return new Promise((ok, no) => texLoader.load(url, (t) => { t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 8; ok(t); }, undefined, no)); }
 export const upload = (t) => renderer.initTexture(t);
-export const compile = () => renderer.compileAsync ? renderer.compileAsync(scene, camera) : Promise.resolve(renderer.compile(scene, camera));
+export const compile = (c) => renderer.compileAsync(scene, c);

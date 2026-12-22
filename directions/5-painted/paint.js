@@ -48,7 +48,7 @@ void main(){
 const FS = `#version 300 es
 precision highp float;
 in vec2 uv; flat in vec4 col; flat in vec4 par; flat in vec2 kc; in vec2 pic;
-uniform sampler2D N; uniform sampler2D S; uniform sampler2D C; uniform vec2 res; uniform vec4 sbox; uniform vec3 xf; uniform vec3 coat; uniform float dpr; uniform vec4 rim;
+uniform sampler2D N; uniform sampler2D S; uniform sampler2D C; uniform vec2 res; uniform vec4 sbox; uniform vec3 xf; uniform vec3 coat; uniform float dpr; uniform vec4 rim; uniform vec3 tear;
 layout(location=0) out vec4 o0; layout(location=1) out vec4 o1;
 void main(){
   float seed = par.x, L = par.y, W = par.z, dry = col.a;
@@ -65,8 +65,10 @@ void main(){
   edge = min(edge, min(e0, e1));
   float a = clamp(edge + .5, 0., 1.);
   float run = uv.x*uv.x*(.10+dry*.35);
-  // paint runs out where the paper stays bare: bottom strip, and a little on the other sides
-  vec2 pc = vec2(fc.x, res.y/dpr-fc.y); float dg = texture(N, vec2(pc.x/2600., pc.y/150.)).g*.7 + texture(N, vec2(pc.x/900.+.4, pc.y/60.)).b*.3; float out_ = max(smoothstep(-.28, .28, (pc.y-rim.y)/rim.z + (dg-.5)*1.5), .8*smoothstep(rim.w, 0., min(pc.x, min(res.x/dpr-pc.x, pc.y))));
+  // paint runs out where the paper stays bare: rim = left, top, right, bottom; tear = how long the loose ends are
+  vec2 pc = vec2(fc.x, res.y/dpr-fc.y); float dg = texture(N, vec2(pc.x/2600., pc.y/150.)).g*.7 + texture(N, vec2(pc.x/900.+.4, pc.y/60.)).b*.3, row = texture(N, vec2(pc.x/9000., pc.y/170.+.3)).g*.75 + texture(N, vec2(.7, pc.y/900.)).b*.35;
+  float ov = max(max(rim.y-pc.y, pc.y-rim.w)/tear.y + (dg-.5)*1.5, max(rim.x-pc.x, pc.x-rim.z)/tear.x + (row-.5)*1.7); if (tear.z > .5 && kc.y > .5) ov = max(pc.y-rim.w, -1e4)/tear.y + (dg-.5)*1.5;
+  float out_ = smoothstep(-.28, .28, ov);
   float d = dry*.95 + run - .06 + out_*out_*1.15;
   float ink = br*.5 + tooth*.5 + (bl-.5)*.25;
   a *= smoothstep(d-.09, d+.07, ink);
@@ -99,10 +101,10 @@ precision highp float; uniform sampler2D A; uniform sampler2D H; layout(location
 void main(){ ivec2 p = ivec2(gl_FragCoord.xy); o0 = texelFetch(A,p,0); o1 = texelFetch(H,p,0); }`;
 
 export class Paint {
-  constructor(canvas, dpr, alpha = false) {
+  constructor(canvas, dpr, alpha = true) {
     const gl = this.gl = canvas.getContext('webgl2', { alpha, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance', preserveDrawingBuffer: false });
     if (!gl) throw new Error('no webgl2');
-    this.canvas = canvas; this.dpr = dpr; this.rim = [0, 1e6, 1, 0];
+    this.canvas = canvas; this.dpr = dpr; 
     const prog = (v, f) => { const p = gl.createProgram(); for (const [t, s] of [[gl.VERTEX_SHADER, v], [gl.FRAGMENT_SHADER, f]]) { const h = gl.createShader(t); gl.shaderSource(h, s); gl.compileShader(h); if (!gl.getShaderParameter(h, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(h)); gl.attachShader(p, h); } gl.linkProgram(p); const u = {}; for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); } return { p, u }; };
     this.stroke = prog(VS, FS); this.light = prog(QVS, LIGHT); this.copyP = prog(QVS, COPY);
     this.noise = this.tex(NOISE, NOISE, gl.RGBA8, gl.RGBA, noiseTexture(), true);
@@ -110,7 +112,6 @@ export class Paint {
     const q = new Float32Array((SEG + 1) * 4); for (let i = 0; i <= SEG; i++) q.set([i / SEG, -1, i / SEG, 1], i * 4);
     this.ribbon = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, this.ribbon); gl.bufferData(gl.ARRAY_BUFFER, q, gl.STATIC_DRAW);
     this.empty = gl.createVertexArray();
-    this.resize();
   }
   tex(w, h, int, fmt, data, tile) {
     const gl = this.gl, t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
@@ -119,11 +120,9 @@ export class Paint {
     const wr = tile ? gl.REPEAT : gl.CLAMP_TO_EDGE; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wr); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wr); if (tile) gl.generateMipmap(gl.TEXTURE_2D); return t;
   }
   imageTex(img, alpha) { const gl = this.gl, t = this.tex(1, 1, gl.RGBA8, gl.RGBA, null); gl.bindTexture(gl.TEXTURE_2D, t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, alpha ? gl.RGBA8 : gl.R8, alpha ? gl.RGBA : gl.RED, gl.UNSIGNED_BYTE, img); return t; }
-  resize() {
-    const gl = this.gl, w = this.w = this.canvas.width, h = this.h = this.canvas.height;
-    for (const b of this.bufs || []) { gl.deleteFramebuffer(b.f); gl.deleteTexture(b.c); gl.deleteTexture(b.h); }
-    this.bufs = [0, 1, 2].map(() => { const f = gl.createFramebuffer(), c = this.tex(w, h, gl.RGBA8, gl.RGBA, null), hh = this.tex(w, h, gl.R8, gl.RED, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, hh, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); return { f, c, h: hh }; });
-  }
+  /** a sheet: colour and height, w x h css pixels */
+  sheet(w, h) { const gl = this.gl, W = Math.max(1, Math.round(w * this.dpr)), H = Math.max(1, Math.round(h * this.dpr)), f = gl.createFramebuffer(), c = this.tex(W, H, gl.RGBA8, gl.RGBA, null), hh = this.tex(W, H, gl.R8, gl.RED, null); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, c, 0); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT1, gl.TEXTURE_2D, hh, 0); gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1]); const s = { f, c, h: hh, w: W, H }; this.clear(s, [0, 0, 0], 0); return s; }
+  drop(s) { const gl = this.gl; gl.deleteFramebuffer(s.f); gl.deleteTexture(s.c); gl.deleteTexture(s.h); }
   /** strokes: Float32Array, F per stroke, sorted by t0 when timed */
   batch(data, dynamic) {
     const gl = this.gl, b = { data, n: data.length / F, buf: gl.createBuffer(), vao: gl.createVertexArray() };
@@ -134,19 +133,25 @@ export class Paint {
   point(b, first) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); for (let i = 1; i < 5; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, 4, gl.FLOAT, false, F * 4, first * F * 4 + (i - 1) * 16); gl.vertexAttribDivisor(i, 1); } }
   update(b, from, n) { const gl = this.gl; gl.bindBuffer(gl.ARRAY_BUFFER, b.buf); gl.bufferSubData(gl.ARRAY_BUFFER, from * F * 4, b.data, from * F, n * F); }
   free(b) { this.gl.deleteBuffer(b.buf); this.gl.deleteVertexArray(b.vao); }
-  target(i) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, this.bufs[i].f); gl.viewport(0, 0, this.w, this.h); }
+  target(s) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, s.f); gl.viewport(0, 0, s.w, s.H); }
   clear(i, c, a = 1) { const gl = this.gl; this.target(i); gl.clearBufferfv(gl.COLOR, 0, [...c, a]); gl.clearBufferfv(gl.COLOR, 1, [0, 0, 0, 0]); }
-  copy(from, to) { const gl = this.gl; this.target(to); gl.disable(gl.BLEND); gl.useProgram(this.copyP.p); this.bind(0, this.bufs[from].c, this.copyP.u.A); this.bind(1, this.bufs[from].h, this.copyP.u.H); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  copy(from, to) { const gl = this.gl; this.target(to); gl.disable(gl.BLEND); gl.useProgram(this.copyP.p); this.bind(0, from.c, this.copyP.u.A); this.bind(1, from.h, this.copyP.u.H); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
   bind(u, t, loc) { const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, t); gl.uniform1i(loc, u); }
   /** draw strokes [from, to) of a batch at time t into buffer i */
-  draw(i, b, { t = 1e9, from = 0, to = b.n, x = 0, y = 0, s = 1, sdf, sbox = [0, 0, 1, 1], coat = [0, 0, 0], coatTex, wave = [0, 0, 1, 0], minW = 0, rim = this.rim } = {}) {
+  draw(i, b, { t = 1e9, from = 0, to = b.n, x = 0, y = 0, s = 1, sdf, sbox = [0, 0, 1, 1], coat = [0, 0, 0], coatTex, wave = [0, 0, 1, 0], minW = 0, rim = [-1e6, -1e6, 1e6, 1e6], tear = [40, 40, 0] } = {}) {
     if (to <= from) return; const gl = this.gl, { p, u } = this.stroke; this.target(i); gl.useProgram(p); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
     this.bind(0, this.noise, u.N); this.bind(1, sdf || this.white, u.S); this.bind(2, coatTex || this.white, u.C);
-    gl.uniform2f(u.res, this.w, this.h); gl.uniform3f(u.xf, x * this.dpr, y * this.dpr, s * this.dpr); gl.uniform1f(u.t, t); gl.uniform4fv(u.sbox, sbox); gl.uniform3fv(u.coat, coat); gl.uniform1f(u.dpr, this.dpr); gl.uniform1f(u.minW, minW * this.dpr);
-    gl.uniform4fv(u.rim, rim); gl.uniform4f(u.wave, wave[0] * this.dpr, wave[1], wave[2] * this.dpr, 0);
+    gl.uniform2f(u.res, i.w, i.H); gl.uniform3f(u.xf, x * this.dpr, y * this.dpr, s * this.dpr); gl.uniform1f(u.t, t); gl.uniform4fv(u.sbox, sbox); gl.uniform3fv(u.coat, coat); gl.uniform1f(u.dpr, this.dpr); gl.uniform1f(u.minW, minW * this.dpr);
+    gl.uniform4fv(u.rim, rim); gl.uniform3fv(u.tear, tear); gl.uniform4f(u.wave, wave[0] * this.dpr, wave[1], wave[2] * this.dpr, 0);
     gl.bindVertexArray(b.vao); if (from) this.point(b, from); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (SEG + 1) * 2, to - from); if (from) this.point(b, 0);
   }
-  present(i, lx, ly) { const gl = this.gl, { p, u } = this.light; gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, this.w, this.h); gl.disable(gl.BLEND); gl.useProgram(p); this.bind(0, this.bufs[i].c, u.A); this.bind(1, this.bufs[i].h, u.H); this.bind(2, this.noise, u.N); gl.uniform2f(u.L, lx, ly); gl.uniform1f(u.dpr, this.dpr); gl.uniform2f(u.res, this.w, this.h); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  /** light the sheet and copy it (or one rectangle of it, css pixels) into a 2d canvas */
+  present(s, ctx, r, lx = -0.7, ly = 0.72) {
+    const gl = this.gl, { p, u } = this.light, c = this.canvas, d = this.dpr; if (c.width < s.w || c.height < s.H) { c.width = Math.max(c.width, s.w); c.height = Math.max(c.height, s.H); }
+    let x = 0, y = 0, w = s.w, h = s.H; if (r) { x = Math.max(0, Math.floor(r[0] * d)); y = Math.max(0, Math.floor(r[1] * d)); w = Math.min(s.w, Math.ceil(r[2] * d)) - x; h = Math.min(s.H, Math.ceil(r[3] * d)) - y; if (w <= 0 || h <= 0) return; }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, s.w, s.H); gl.enable(gl.SCISSOR_TEST); gl.scissor(x, s.H - y - h, w, h); gl.disable(gl.BLEND); gl.useProgram(p); this.bind(0, s.c, u.A); this.bind(1, s.h, u.H); this.bind(2, this.noise, u.N); gl.uniform2f(u.L, lx, ly); gl.uniform1f(u.dpr, d); gl.uniform2f(u.res, s.w, s.H); gl.bindVertexArray(this.empty); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.disable(gl.SCISSOR_TEST);
+    ctx.clearRect(x, y, w, h); ctx.drawImage(c, x, c.height - s.H + y, w, h, x, y, w, h);
+  }
 }
 
 export const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16) / 255);
@@ -154,13 +159,13 @@ export function rng(s) { return () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = 
 /** one flat coat over everything: a few huge strokes, then a dry second pass that breaks the bands, then flecks.
  *  bands come back so the type can be wiped off by the same strokes */
 export function coat(W, H, c, { at = 0, span = 1, seed = 1, n = 0, angle = 0, flecks = 90, paper = '#EFE4CF' } = {}) {
-  const r = rng(seed), out = [], col = hex(c), pap = hex(paper), bands = []; n ||= Math.max(4, Math.round(H / Math.max(210, W * 0.1))); const w = H / n * 1.42, sl = Math.tan(angle);
+  const r = rng(seed), out = [], col = hex(c), pap = hex(paper), bands = []; n ||= Math.max(4, Math.round(H / Math.max(210, W * 0.1))); const w = H / n * 1.42, W0 = Math.min(W, 1800), sl = Math.tan(angle);
   const put = (x0, y0, x1, y1, x2, y2, w, c, dry, t, dt, k) => out.push(x0, y0, x1, y1, x2, y2, w, r(), c[0], c[1], c[2], dry, t, dt, k, 0);
   const tint = (a) => { const j = (r() - 0.5) * a; return col.map((v) => Math.min(1, Math.max(0, v + j + (r() - 0.5) * a * 0.4))); };
   const order = [...Array(n).keys()];
   for (const i of order) { const L = (i + seed) % 2 === 0, y = (i + 0.5) / n * H, o = w * 0.5, b = (r() - 0.5) * w * 0.35, t = at + span * 0.72 * i / n * 0.8, dt = span * (0.72 / n * 2.1), y0 = y - sl * W / 2 + (r() - 0.5) * w * 0.1, y1 = y + sl * W / 2 + (r() - 0.5) * w * 0.1;
     const a = L ? [-o, y0, W / 2, y + b, W + o * 2.4, y1] : [W + o, y1, W / 2, y + b, -o * 2.4, y0]; put(...a, w, tint(0.012), 0, t, dt, 3); bands.push({ a, w, t, dt }); }
-  const m = Math.round(W * H / 52000); for (let i = 0; i < m; i++) { const x = r() * W, y = r() * H, a = angle + (r() - 0.5) * 1.1 + (r() < 0.5 ? Math.PI : 0), l = W * (0.05 + r() * 0.09), dx = Math.cos(a) * l, dy = Math.sin(a) * l, b = (r() - 0.5) * l * 0.4; put(x - dx, y - dy, x - b * Math.sin(a), y + b * Math.cos(a), x + dx, y + dy, w * (0.22 + r() * 0.3), tint(0.03), 0.34 + r() * 0.2, at + span * (0.5 + 0.42 * (y / H * 0.6 + r() * 0.4)), span * 0.08, 3); }
+  const m = Math.round(W * H / 62000); for (let i = 0; i < m; i++) { const x = r() * W, y = r() * H, a = angle + (r() - 0.5) * 1.1 + (r() < 0.5 ? Math.PI : 0), l = W0 * (0.05 + r() * 0.09), dx = Math.cos(a) * l, dy = Math.sin(a) * l, b = (r() - 0.5) * l * 0.4; put(x - dx, y - dy, x - b * Math.sin(a), y + b * Math.cos(a), x + dx, y + dy, w * (0.22 + r() * 0.3), tint(0.03), 0.34 + r() * 0.2, at + span * (0.5 + 0.42 * (y / H * 0.6 + r() * 0.4)), span * 0.08, 3); }
   for (let i = 0; i < flecks; i++) { const x = r() * W, y = r() * H, a = r() * 6.3, l = 1 + r() * r() * 9; put(x, y, x + l, y + l * 0.3, x + Math.cos(a) * l * 1.6, y + Math.sin(a) * l * 1.6, 1.2 + r() * 2.6, r() < 0.8 ? pap : col.map((v) => v * 0.55), 0.1, at + span * (0.86 + 0.12 * r()), span * 0.02, 0); }
   const rows = []; for (let i = 0; i < out.length; i += F) rows.push(out.slice(i, i + F)); rows.sort((a, b) => a[12] - b[12]);
   return { data: new Float32Array(rows.flat()), bands };

@@ -1,10 +1,12 @@
 // What the camera passes: 70 columns, one line that becomes 500, and the talk photo in 500 pieces.
 import { THREE, V3, mat, ADD, scene, rng, tex, mix } from './core.js';
-import { EYE } from './path.js';
+
+// the only place from which the 500 pieces are a photo, and where the photo hangs
+export const EYE = V3(0, 7, -28);
 
 export function columns() {
   const N = 70, pos = new Float32Array(N * 4), g0 = new THREE.CylinderGeometry(0.115, 0.115, 1, 14, 1, true); g0.translate(0, 0.5, 0); const cap = new THREE.CircleGeometry(0.115, 14); cap.rotateX(-Math.PI / 2); cap.translate(0, 1, 0);
-  const R = rng(5); for (let i = 0; i < N; i++) { const h = i === 69 ? 8.0 : i === 68 ? 7.1 : 0.45 + 5.0 * (i / 67) ** 1.45 + (R() - 0.5) * 0.12; pos.set([-14.4 + i * 0.355, -58, h, i], i * 4); }
+  const R = rng(5); for (let i = 0; i < N; i++) { const h = i === 69 ? 11.6 : i === 68 ? 10.4 : 0.5 + 7.4 * (i / 67) ** 1.45 + (R() - 0.5) * 0.12; pos.set([-12.4 + i * 0.36, -58, h, i], i * 4); }
   const A = new THREE.InstancedBufferAttribute(pos, 4), k = { uGrow: { value: 0 }, uSq: { value: 1 } };
   const inst = (g) => { const q = new THREE.InstancedBufferGeometry(); q.index = g.index; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setAttribute('iC', A); q.instanceCount = N; return q; };
   const VS = /* glsl */`attribute vec4 iC; uniform float uGrow, uSq; float cx(){ return (iC.x + .4)*uSq - .4; } float grow(){ float q = clamp(uGrow*1.35 - iC.w/70.*.35, 0., 1.); q = 1.-pow(1.-q, 3.); return iC.z*q; } `;
@@ -19,7 +21,7 @@ export function columns() {
 }
 
 // One tree cuts the photo into 500 pieces; the same tree splits one light into 500.
-export const PIC = { w: 12.4, h: 12.4 * 708 / 1108, c: V3(5.7, 6.75, -58) };
+export const PIC = { w: 12.4, h: 12.4 * 708 / 1108, c: V3(0, 7, -58) };
 function split() {
   const R = rng(12), leaves = []; (function cut(x, y, w, h, n, path) {
     if (n === 1) { leaves.push({ x, y, w, h, path }); return; }
@@ -28,7 +30,7 @@ function split() {
   })(0, 0, 1, 1, 500, ['0']); return leaves;
 }
 export async function pieces() {
-  const L = split(), N = L.length, R = rng(31), map = await tex('img/talk.webp'); const fwd = PIC.c.clone().sub(EYE), right = V3(1, 0, 0), up = V3(0, 1, 0), D = -fwd.z; fwd.set(0, 0, -1);
+  const L = split(), N = L.length, R = rng(31), map = await tex('../_shared/photos/talk.webp'); const fwd = PIC.c.clone().sub(EYE), right = V3(1, 0, 0), up = V3(0, 1, 0), D = -fwd.z; fwd.set(0, 0, -1);
   const rect = new Float32Array(N * 4), dep = new Float32Array(N * 4), end = []; const on = (u, v, k, o = V3()) => o.copy(PIC.c).addScaledVector(right, (u - 0.5) * PIC.w).addScaledVector(up, (0.5 - v) * PIC.h).sub(EYE).multiplyScalar(k).add(EYE);
   L.forEach((l, i) => { const cx = l.x + l.w / 2, cy = l.y + l.h / 2, r = R() * 2 - 1, k = 1 + r * (r > 0 ? 0.42 : 0.34); rect.set([l.x, l.y, l.w, l.h], i * 4); dep.set([k, (R() - 0.5) * 0.03, (R() - 0.5) * 0.03, R()], i * 4); end.push(on(cx, cy, k)); });
   const q = new THREE.PlaneGeometry(1, 1), inst = () => { const g = new THREE.InstancedBufferGeometry(); g.index = q.index; g.setAttribute('position', q.attributes.position); g.instanceCount = N; return g; };
@@ -44,7 +46,7 @@ export async function pieces() {
       vec2 e = min(q, 1.-q)*r.zw*uW*d.x; float ed = min(e.x, e.y); c += SAF*smoothstep(.02 + fwidth(ed), .02, ed)*(1.-uHit)*.25; c += SAF*1.6*(1.-s); if (!gl_FrontFacing) c = MID*.5; gl_FragColor = vec4(c, 1.); }` })); m.frustumCulled = false; m.visible = false; scene.add(m);
 
   // one light at the left; it splits and splits again, and every one of the 500 ends carries a light
-  const ROOT = V3(-13.2, 6.4, -58), SEG = 46, V = N * (SEG + 1) * 2, P = new Float32Array(V * 3), B = new Float32Array(V * 4), idx = new Uint32Array(N * SEG * 6), sum = new Map(); let vi = 0, ii = 0;
+  const ROOT = V3(-15.5, 7.2, -58), SEG = 46, V = N * (SEG + 1) * 2, P = new Float32Array(V * 3), B = new Float32Array(V * 4), idx = new Uint32Array(N * SEG * 6), sum = new Map(); let vi = 0, ii = 0;
   L.forEach((l, i) => l.path.forEach((key) => { const a = sum.get(key) || { n: 0, p: V3() }; a.n++; a.p.add(end[i]); sum.set(key, a); }));
   const node = (key, k, n, o) => { const a = sum.get(key); return o.copy(a.p).divideScalar(a.n).sub(ROOT).multiplyScalar(k === 0 ? 0 : 0.16 + 0.84 * ((k - 1) / Math.max(1, n - 1)) ** 0.9).add(ROOT); }, a = V3(), b = V3();
   L.forEach((l, i) => { const n = l.path.length - 1, j = rng(i + 1)(); for (let s = 0; s <= SEG; s++) { const t = s / SEG, x = t * n * 0.9999, f = Math.floor(x), h = x - f, e = h * h * (3 - 2 * h); node(l.path[f], f, n, a); node(l.path[f + 1], f + 1, n, b); if (f + 1 === n) b.copy(end[i]); const c = mix(sum.get(l.path[f]).n, sum.get(l.path[f + 1]).n, e);
@@ -57,9 +59,4 @@ export async function pieces() {
   const dots = new THREE.Mesh(dg, mat({ ...ADD, uniforms: { ...lu, uShow: u.uShow }, vertexShader: /* glsl */`
     attribute vec4 iE; uniform float uHead, uK, uShow; varying vec2 v; varying float k; void main(){ float root = step(iE.w, -.5); vec4 m = viewMatrix*vec4(iE.xyz, 1.); float r = mix(.062, .24, root); k = mix(smoothstep(.93, 1.02, uHead)*(1.-smoothstep(0., .4, uShow)), 1., root)*uK*(.85 + .15*sin(uT*2. + iE.w*60.)); v = position.xy*2.*6.; m.xy += position.xy*r*2.*6.; gl_Position = projectionMatrix*m; if (k < .003) gl_Position = vec4(2.,2.,2.,1.); }`, fragmentShader: 'varying vec2 v; varying float k; void main(){ float d = dot(v, v); gl_FragColor = vec4(SAF*k*(3.4*exp(-d*.9) + .06*exp(-d*.12))*smoothstep(36., 22., d), 0.); }' })); dots.frustumCulled = false; dots.visible = false; dots.renderOrder = 7; scene.add(dots);
   return { m, u, lines, lu, dots, D };
-}
-export async function panel() { // his portrait on a screen that hangs in the hall, as it is
-  const t = await tex('../_shared/photos/portrait.webp'), g = new THREE.Group(), u = { t: { value: t }, uK: { value: 0 } }; scene.add(g);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat({ uniforms: u, vertexShader: 'varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: 'uniform sampler2D t; uniform float uK; varying vec2 v; void main(){ gl_FragColor = vec4(texture2D(t, v).rgb*uK, 1.); }' }));
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(1.022, 1.022), mat({ vertexShader: 'void main(){ gl_Position = projectionMatrix*viewMatrix*modelMatrix*vec4(position,1.); }', fragmentShader: 'void main(){ gl_FragColor = vec4(.0012,.0018,.005,1.); }' })); back.position.z = -0.01; g.add(back, m); g.visible = false; [back, m].forEach((x) => x.renderOrder = 7); return { g, u };
 }

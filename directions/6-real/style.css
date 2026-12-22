@@ -10,7 +10,7 @@ nav{display:flex;gap:clamp(16px,2.2vw,56px)}header a{position:relative;padding:.
 .words{position:absolute;left:55.5vw;bottom:calc(9svh + clamp(28px,4.2vw,108px));transform:translateY(calc(var(--g)*-3svh))}
 h1{font-size:clamp(3rem,5.9vw,152px);font-weight:570;letter-spacing:-.045em;line-height:.95}.words p{font-size:clamp(1.1rem,1.5vw,38px);font-weight:480;letter-spacing:-.015em;margin-top:.7em}
 .now{padding:clamp(70px,9vw,230px) clamp(20px,2.4vw,60px) clamp(90px,12vw,300px)}
-h2{font-size:22.4vw;font-weight:570;letter-spacing:-.06em;line-height:.86;margin-left:-.045em;white-space:nowrap}.now p{font-size:clamp(1.35rem,2.35vw,60px);font-weight:500;letter-spacing:-.025em;line-height:1.18;max-width:22em;margin:1.3em 0 0 auto;width:47%}
+h2{font-size:21.6vw;font-weight:570;letter-spacing:-.06em;line-height:.86;margin-left:-.045em;white-space:nowrap}.now p{font-size:clamp(1.35rem,2.35vw,60px);font-weight:500;letter-spacing:-.025em;line-height:1.18;max-width:22em;margin:1.3em 0 0 auto;width:47%}
 @media (prefers-reduced-motion:no-preference){.photo{animation:rise 1.25s cubic-bezier(.7,0,.12,1) .25s both}.words>*{animation:up .9s cubic-bezier(.2,.8,.2,1) both .1s}.words p{animation-delay:.95s}@keyframes rise{from{clip-path:inset(100% 0 0)}to{clip-path:inset(0)}}@keyframes up{from{opacity:0;translate:0 .4em}}}
 @media (max-width:899px){h2{font-size:20.5vw}.photo img{object-position:73% 40%}.words{left:20px;right:20px}.now p{width:auto;margin-left:0}.hero{height:140svh}}
 @media (prefers-reduced-motion:reduce){.hero{height:100svh}}

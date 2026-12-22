@@ -20,10 +20,10 @@ html:not(.gl) .poster{position:relative;min-height:100vh;background:#CE3E43;padd
 h1,h2,h3,.links,.copy p{font-family:Caslon,Georgia,serif;font-weight:500}
 /* one place for every headline and its sentence */
 .copy{position:absolute;left:var(--edge);top:clamp(40px,7.4vh,120px);width:39vw}
-h1,h2,h3{font-size:min(8.7vw,19vh);line-height:.86;letter-spacing:-.024em;text-wrap:balance}
-h1{font-size:min(14.4vw,31vh);line-height:.82}
+h1,h2,h3{font-size:min(8.7vw,19vh);line-height:.93;letter-spacing:-.024em;text-wrap:balance}
+h1{font-size:min(14vw,29.5vh);line-height:.84}
 h1 span{display:block}
-.copy p{font-size:clamp(24px,min(1.95vw,4.4vh),54px);line-height:1.14;letter-spacing:-.008em;margin-top:.75em;max-width:19.5em;text-wrap:pretty}
+.copy p{font-size:clamp(24px,min(1.95vw,4.4vh),54px);line-height:1.14;letter-spacing:-.008em;margin-top:.95em;max-width:19.5em;text-wrap:pretty}
 .easel{position:absolute;touch-action:pan-y}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 nav{position:fixed;z-index:20;left:0;right:0;bottom:0;height:var(--strip);padding:14px calc(var(--edge) - 14px) env(safe-area-inset-bottom);display:flex;align-items:center;gap:clamp(4px,1vw,22px);color:var(--ink)}
@@ -79,6 +79,7 @@ textarea::placeholder{color:#5D6880}
 .folder.on .card .real,.folder:focus-visible .card .real{clip-path:polygon(0 0,100% 0,106% 12%,100% 25%,108% 38%,100% 50%,104% 63%,100% 75%,107% 88%,100% 100%,0 100%);transition-timing-function:var(--out)}
 .folder.on .card,.folder:focus-visible .card{transform:translate(var(--x1),var(--y1)) rotate(var(--r1))}
 .folder.on .fr,.folder:focus-visible .fr{transform:rotateX(-22deg)}
+.folder:not(:first-child) .name{color:var(--ink)}
 .folder .name{left:8%;right:8%;bottom:9%;font:500 clamp(26px,2.35vw,62px)/.95 Caslon,Georgia,serif;letter-spacing:-.015em;transform-origin:50% 100%;transition:transform .42s var(--out)}
 .folder.on .name,.folder:focus-visible .name{transform:translateY(8%)}
 

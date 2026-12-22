@@ -5,7 +5,7 @@ import { columns, pieces, panel } from './journey.js';
 import { wall } from './wall.js';
 import { recall } from './recall.js';
 import { work, opener } from './work.js';
-import { frame, fly, where, settle, SHOTS, END } from './path.js';
+import { frame, fly, where, settle, SHOTS, END, LEDGE } from './path.js';
 
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 const root = document.documentElement, still = root.classList.contains('still'), canvas = $('#hall');
@@ -38,8 +38,9 @@ async function boot() {
   let q = 1, s = clamp(scrollY / vh, 0, END), last = 0, t = 0, px = 0, py = 0, tx = 0.1, ty = 0, moved = -9, ripT = 0, ripI = 0, idle = 0, was = -1, jump = null, w = where(s);
   const talk = SHOTS[4];
 
-  function measure() { // the sign hangs exactly where the headline is; the portrait fills the picture side
-    const tall = vw < vh; frame(tall); resize(vw, vh, q); fly(camera, where(0), 0, 0, 0); const h = $('#now h1'), r = h.getBoundingClientRect(), f = parseFloat(getComputedStyle(h).fontSize), k = f / SIGN.px, w0 = SIGN.W * k; const y = r.top - h.closest('.pin').getBoundingClientRect().top + r.height / 2 + f * 0.345 - SIGN.y * k, a = onPlane(r.left - SIGN.x * k, y, -2.2), b = onPlane(r.left - SIGN.x * k + w0, y, -2.2); name.fit(a, b.x - a.x);
+  function measure() { // the sign stands on the edge of the stage exactly where the headline is; the portrait fills the picture side
+    const tall = vw < vh, h = $('#now h1'), r = h.getBoundingClientRect(), f = parseFloat(getComputedStyle(h).fontSize), k = f / SIGN.px, x = r.left - SIGN.x * k, base = r.top - h.closest('.pin').getBoundingClientRect().top + r.height / 2 + f * 0.345;
+    frame(tall, (base + f * 0.022) / vh); resize(vw, vh, q); fly(camera, where(0), 0, 0, 0); const y = base - SIGN.y * k, a = onPlane(x, y, LEDGE), b = onPlane(x + SIGN.W * k, y, LEDGE); name.fit(a, b.x - a.x);
     fly(camera, where(8.12), 0, 0, 0); const S = tall ? Math.min(vw * 0.8, vh * 0.44) : Math.min(vh * 0.5, vw * 0.3), cx = tall ? vw * 0.5 : vw * 0.765, cy = tall ? vh * 0.35 : vh * 0.40, c0 = onPlane(cx - S / 2, cy, -2.6), c1 = onPlane(cx + S / 2, cy, -2.6); port.g.position.copy(c0).add(c1).multiplyScalar(0.5); port.g.scale.setScalar(c1.x - c0.x);
     cols.k.uSq.value = tall ? 0.50 : 1; files?.place(tall); man.g.position.x = 0; }
   measure(); addEventListener('resize', () => { const y = s; layout(); measure(); mark(NAV[shot]); });
@@ -77,7 +78,7 @@ async function boot() {
     if (t - moved < 2.5 && full > 0.3) wave(false); U.uPtr.value.lerp(hit, e(10)); U.uPtrA.value += ((moved > 0 ? 1 : 0) - U.uPtrA.value) * e(5);
     // nothing is drawn that cannot be seen
     const wide = full + n1 > 0.002; people.body.visible = wide; people.L.visible = people.Mi.visible = wide; hall.visible = on(5) + on(6) < 0.5; light.tick(t, intro * full); for (const b of light.list) b.visible = full > 0.01;
-    man.g.visible = n0 > 0.02 && camera.position.z > 0.6; man.u.uBr.value = Math.sin(t * 1.35); name.root.visible = n0 > 0.02 && camera.position.z > -2; ground.stage.visible = camera.position.z > -2.9; ground.lip.visible = camera.position.z < -3; ground.hall.visible = on(5) + on(6) < 0.98;
+    man.g.visible = n0 > 0.02 && camera.position.z > 0.6; ground.u.uMan.value = n0; man.u.uBr.value = Math.sin(t * 1.35); name.root.visible = n0 > 0.02 && camera.position.z > -2; ground.stage.visible = camera.position.z > -2.9; ground.lip.visible = camera.position.z < -3; ground.hall.visible = on(5) + on(6) < 0.98;
     const c2 = on(2); cols.all.forEach((m) => m.visible = c2 > 0.002); cols.k.uGrow.value = c2;
     const c3 = on(3), c4 = on(4), away = w.raw && w.i === 4 && w.j > 4; pic.lines.visible = pic.dots.visible = c3 > 0.01; pic.lu.uHead.value = (w.j === 3 || w.i === 3) ? (w.i === 3 ? 1.05 : c3 * 1.12) : 0; pic.lu.uK.value = w.i === 3 && w.raw ? 1 - ss(0, 0.6, w.k) : ss(0, 0.25, c3);
     pic.m.visible = c4 > 0.002; pic.u.uShow.value = away ? 1 : ss(0, 0.62, c4); pic.u.uFar.value = away ? w.k * 1.4 : 0; pic.u.uHit.value = ss(0.9, 1, c4);
@@ -85,7 +86,7 @@ async function boot() {
     port.g.visible = n8 > 0.3; port.u.uK.value = ss(0.45, 0.95, n8);
     files?.tick(on(7), dt, box.open);
     // the two Recall scenes lie on the screen and move along it with the camera
-    const k6 = on(6), slide = blue > 0.5 ? k6 / Math.max(blue, 0.001) : 0; if (blue > 0.4 || $('#ra').style.visibility !== 'hidden') { const op = ss(0.72, 0.98, blue); for (const [el, x] of [[A, -slide], [B, 1 - slide]]) { const v = op > 0.01 && Math.abs(x) < 0.97; el.style.visibility = v ? 'visible' : 'hidden'; if (v) { el.style.opacity = op; el.style.transform = `translate3d(${x * vw}px,0,0)`; } } }
+    const k6 = on(6), slide = blue > 0.5 ? k6 / Math.max(blue, 0.001) : 0; { const op = ss(0.72, 0.98, blue); for (const [el, x] of [[A, -slide], [B, 1 - slide]]) { const v = op > 0.01 && Math.abs(x) < 0.97; el.style.visibility = v ? 'visible' : 'hidden'; if (v) { el.style.opacity = op; el.style.transform = `translate3d(${x * vw}px,0,0)`; } } }
     render();
   }
   let lx = 0, ly = 0; const A = $('#ra'), B = $('#rb'); window.__to = (x) => { scrollTo(0, x * vh); s = x; jump = null; w = where(x); };

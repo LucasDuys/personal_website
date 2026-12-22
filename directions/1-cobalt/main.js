@@ -44,12 +44,11 @@ async function pictures() {
 }
 
 // ---------- layouts: where every dot lives in every scene
-const hil = (x, y) => { let d = 0; for (let s = 512; s > 0; s >>= 1) { const rx = (x & s) > 0 ? 1 : 0, ry = (y & s) > 0 ? 1 : 0; d += s * s * ((3 * rx) ^ ry); if (!ry) { if (rx) { x = 1023 - x; y = 1023 - y; } [x, y] = [y, x]; } } return d; };
-const byHil = (n, at) => { const k = new Float64Array(n), o = new Uint32Array(n), m = Math.max(F.W, F.H); for (let i = 0; i < n; i++) { const [x, y] = at(i); k[i] = hil(clamp(x / m) * 1023 | 0, clamp(y / m) * 1023 | 0); o[i] = i; } return o.sort((a, b) => k[a] - k[b]); };
-let homeOrder;
-function place(targets) { // [x, y, r, ink], every target gets the dots nearest to it along the same curve
-  const N = F.N, M = targets.length, out = new Float32Array(N * 4), to = byHil(M, (i) => targets[i]); let last = -1;
-  for (let k = 0; k < N; k++) { const g = Math.floor(k * M / N), t = targets[to[g]], i = homeOrder[k] * 4, lead = g !== last; last = g; out[i] = t[0]; out[i + 1] = t[1]; out[i + 2] = !lead && t[2] > F.pitch ? F.pitch * .13 : t[2]; out[i + 3] = t[3]; }
+// both sets are cut into the same columns, then sorted top to bottom, so the sheet folds instead of breaking up
+const byColumn = (n, at, K) => { const x = new Float64Array(n), y = new Float64Array(n), c = new Uint16Array(n), o = new Uint32Array(n); for (let i = 0; i < n; i++) { const p = at(i); x[i] = p[0]; y[i] = p[1]; o[i] = i; } o.sort((a, b) => x[a] - x[b]); for (let k = 0; k < n; k++) c[o[k]] = Math.floor(k * K / n); return o.sort((a, b) => c[a] - c[b] || y[a] - y[b]); };
+function place(targets) { // [x, y, r, ink]; every target gets the dots that lie in the same part of the sheet
+  const N = F.N, M = targets.length, K = Math.round(Math.sqrt(M * (F.W / F.VH))) , out = new Float32Array(N * 4), to = byColumn(M, (i) => targets[i], K), from = byColumn(N, (i) => [F.home[i * 2], F.home[i * 2 + 1]], K); let last = -1;
+  for (let k = 0; k < N; k++) { const g = Math.floor(k * M / N), t = targets[to[g]], i = from[k] * 4, lead = g !== last; last = g; out[i] = t[0]; out[i + 1] = t[1]; out[i + 2] = !lead && t[2] > F.pitch ? F.pitch * .13 : t[2]; out[i + 3] = t[3]; }
   return out;
 }
 function atHome(mask, r = -1) { const N = F.N, out = new Float32Array(N * 4); for (let i = 0; i < N; i++) { const x = F.home[i * 2], y = F.home[i * 2 + 1]; out[i * 4] = x; out[i * 4 + 1] = y; out[i * 4 + 2] = mask(x, y) ? 0 : r; } return out; }
@@ -69,7 +68,7 @@ function maskOf(sec, pad, points) { // type keeps its exact outline free, blocks
 function field10k(mask, near, cut) { // exactly 10,000: the special dots get cut[0] x cut[1] cells to themselves
   const n = cut[2], cells = (g) => { const o = [], c = Math.floor(F.W / g), r = Math.floor(F.VH / g), ox = (F.W - (c - 1) * g) / 2, oy = (F.VH - (r - 1) * g) / 2, bx = Math.round((near[0] - ox) / g), by = Math.round((near[1] - oy) / g); o.at = [ox + (bx + (cut[0] - 1) / 2) * g, oy + (by + (cut[1] - 1) / 2) * g]; for (let y = 0; y < r; y++) for (let x = 0; x < c; x++) { if (x >= bx && x < bx + cut[0] && y >= by && y < by + cut[1]) continue; const X = ox + x * g, Y = oy + y * g; if (!mask(X, Y)) o.push([X, Y, g * .25, 0]); } return o; };
   let lo = 2, hi = 60; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if (cells(m).length >= 10000 - n) lo = m; else hi = m; }
-  const o = cells(lo), at = o.at, d = (c) => Math.hypot(c[0] - at[0], c[1] - at[1]); o.sort((a, b) => d(b) - d(a)); o.length = 10000 - n; // what is left over makes room round the special dots
+  const o = cells(lo), at = o.at, d = (c) => n > 2 ? Math.max(Math.abs(c[0] - at[0]), Math.abs(c[1] - at[1])) : Math.hypot(c[0] - at[0], c[1] - at[1]); o.sort((a, b) => d(b) - d(a)); o.length = 10000 - n; // what is left over makes room round the special dots
   return { list: o, at, g: lo };
 }
 const box = (el) => { const b = el.getBoundingClientRect(); return [b.left * dpr, b.top * dpr, b.width * dpr, b.height * dpr]; };
@@ -99,7 +98,8 @@ function layout() {
   VW = root.clientWidth; VH = (STILL ? secs.now : stage).clientHeight || innerHeight; const backTo = scrollY; const full = Math.max(innerHeight, VH);
   main.style.height = STILL ? '' : `calc(${LEN} * ${VH}px + 100svh)`;
   const want = Math.min(devicePixelRatio || 1, 2); dpr = Math.min(want, Math.sqrt(6.4e6 / (VW * full))); dpr = dpr > .97 && dpr < 1.03 ? 1 : dpr;
-  F.resize(VW, full, dpr, Math.max(4.4, VW / 320)); homeOrder = byHil(F.N, (i) => [F.home[i * 2], F.home[i * 2 + 1]]);
+  // never fewer dots than the 10,000 they have to show
+  let grid = Math.max(4.4, VW / 320); do F.resize(VW, full, dpr, grid); while (F.N < 10400 && (grid *= .9));
   root.classList.add('measure'); const W = F.W, H = F.VH = VH * dpr, phone = VW <= 800, pad = Math.max(8, VW * .0055), M = parseFloat(getComputedStyle($('#now .name')).left) * dpr;
   guides = {};
   if (phone) for (const id of ['recall', 'recall-find', 'work']) { const s = secs[id], b = $('.say', s).getBoundingClientRect(); s.style.setProperty('--below', b.bottom - s.getBoundingClientRect().top + 22 + 'px'); }
@@ -154,8 +154,9 @@ document.addEventListener('pointerleave', () => { raw = null; dirty = true; });
 
 // ---------- the timeline
 const secOf = (id) => SC[id].sec; let here = null;
+function floodAt(b) { const k = SC[b].keep || [0, 0, 0, 0], o = S.origin || [0, 0], reach = Math.max(...[[0, 0], [F.W, 0], [0, F.H], [F.W, F.H]].map((c) => Math.hypot(c[0] - o[0], c[1] - o[1]))), d = Math.max(...[[k[0], k[1]], [k[2], k[1]], [k[0], k[3]], [k[2], k[3]]].map((c) => Math.hypot(c[0] - o[0], c[1] - o[1]))) / reach; return Math.min(.9, (d + .22) / 1.42); }
 function text(a, b, p) { // the old block is gone before the new one comes, and the new one never waits half way
-  const sa = secOf(a), sb = secOf(b), flood = SC[a].ground !== SC[b].ground, on = sa === sb ? sa : p < (flood ? .3 : .4) ? sa : p > (flood ? .84 : .52) ? sb : null;
+  const sa = secOf(a), sb = secOf(b), flood = SC[a].ground !== SC[b].ground, on = sa === sb ? sa : p < (flood ? .05 : .4) ? sa : p > (flood ? floodAt(b) : .52) ? sb : null;
   if (on !== shown) { shown = on; for (const id in secs) secs[id].classList.toggle('on', id === on); }
   const now = (p < .5 ? sa : sb) ?? 'work', sc = p < .5 ? a : b; if (sc !== hereScene) { hereScene = sc; for (const f of onScene) f(sc); } if (now !== here) { here = now; nav(); }
 }
@@ -190,7 +191,7 @@ function frame(n) {
     // stop halfway and the page settles into the nearest finished picture; one more bit of scroll and it follows the hand again
     const mid = p > 0 && p < 1, rest = mid && n - lastMove > 140 ? 1 : 0; if (bias !== rest) { bias = rest ? Math.min(1, bias + dt * 2.6) : Math.max(0, bias - dt * 7); dirty = true; }
     if (mid && bias) p = mix(p, p < .5 && a !== 'cape0' ? 0 : 1, smooth(0, 1, bias)); S.flight = a === 'cape0' ? .03 : .07;
-    S.origin = a === 'hero' ? SC.hero.rect && [F.W * .54, F.VH * .5] : SC[a].pair && SC[b].ground === SC[a].ground ? SC[a].pair : [F.W, F.VH];
+    S.origin = a === 'hero' ? SC.hero.rect && [F.W * .54, F.VH * .5] : SC[a].pair && SC[b].ground === SC[a].ground ? SC[a].pair : [0, 0];
   }
   S.a = a; S.b = b; S.p = p; text(a, b, p);
   const cur = SC[p < .5 ? a : b], still0 = p < .02 || p > .98;
@@ -213,7 +214,7 @@ let overUI = false; document.addEventListener('pointerover', (e) => { overUI = !
 
 // ---------- reduced motion: each section keeps its own printed picture
 function still(id) {
-  const sec = secs[secOf(id)]; let c = $('canvas.print', sec); if (!c) { c = document.createElement('canvas'); c.className = 'print'; c.setAttribute('aria-hidden', 'true'); sec.prepend(c); }
+  const sec = secs[secOf(id)]; let c = $(`canvas[data-s=${id}]`, sec); if (!c) { c = document.createElement('canvas'); c.className = 'print'; c.dataset.s = id; c.setAttribute('aria-hidden', 'true'); const p = $$('canvas.print', sec).at(-1); p ? p.after(c) : sec.prepend(c); }
   const s = SC[id]; S.a = S.b = id; S.p = 0; S.intro = 1; S.lens.r = 0; const r = s.rect || [0, 0, F.W, F.H]; S.light = [r[0] + r[2] * .95, r[1] + r[3] * .02, .4]; S.lines = lines(id, id, 0); F.render(S);
   c.width = F.W; c.height = Math.round(VH * dpr); c.getContext('2d').drawImage(F.gl.canvas, 0, 0); sec.style.setProperty('--bg', `rgb(${s.ground.map((v) => v * 255)})`);
 }

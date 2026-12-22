@@ -28,11 +28,11 @@ const place = { // where a planned painting sits; s is its height in pixels
   portrait: (a) => L.phone ? { s: Math.max(L.ph, L.W * 1.02), x: (s) => L.W * 0.5 - s * 0.62 } : { s: L.ph * 1.01, x: (s) => L.W - s * a + 20 },
 };
 async function picture(name) { const p = await fetchPic(name), q = place[name](p.aspect), s = q.s, x = q.x(s), y = L.rim + 8 - s; p.at = { x, y, s }; const d = p.data.slice(); for (let i = 0; i < d.length; i += F) { d[i + 12] = T0 + d[i + 12] * 0.95; d[i + 13] *= 0.95; } return { layers: [{ data: d, o: { x, y, s, sdf: p.sdf, sbox: [0, 0, p.aspect, 1] }, order: true }], pic: p }; }
-const COATS = ['#1F4AA8', '#F6C232', '#1F5C3A', '#FFF6E0', '#5FA3A0', '#101B40'].map(hex); let top = 0;
+const COATS = ['#EFE6D2', '#1F4AA8', '#F6C232', '#1F5C3A', '#F2A08C', '#101B40'].map(hex); let top = 0;
 let E, C, fanNow, sway = 0;
 const make = {
   now: () => picture('behind'), talk: () => picture('talk'), contact: () => picture('portrait'),
-  stealth() { E = easel(L, T0); const c = $('#easel').style; c.left = E.x + 'px'; c.top = E.y + 'px'; c.width = E.w + 'px'; c.height = E.h + 'px'; wiped.fill(0); done = 0; const mask = rectMask(E); return { layers: [{ data: E.strokes }, { data: easelCoat(E, COATS[(top + COATS.length - 1) % COATS.length], T0 + 0.3, 3, 0.1), o: mask }, { data: easelCoat(E, COATS[top], T0 + 0.42, 4), o: mask }], after: () => { if (!top && !L.hinted) { L.hinted = 1; const y = E.y + E.h * 0.34; wipe(E.x - E.w * 0.06, y + E.h * 0.1, E.x + E.w * 0.86, y - E.h * 0.02, 0.5); } } }; },
+  stealth() { E = easel(L, T0); const c = $('#easel').style; c.left = E.x + 'px'; c.top = E.y + 'px'; c.width = E.w + 'px'; c.height = E.h + 'px'; wiped.fill(0); done = 0; const mask = rectMask(E); return { layers: [{ data: E.strokes }, { data: easelCoat(E, COATS[top], T0 + 0.42, 4), o: mask }], after: () => { if (!top && !L.hinted) { L.hinted = 1; const y = E.y + E.h * 0.34; wipe(E.x - E.w * 0.06, y + E.h * 0.1, E.x + E.w * 0.86, y - E.h * 0.02, 0.5); } } }; },
   antler() { C = crowd(L, T0); return { layers: [{ data: C.under }, { data: C.dabs }, { data: C.two }] }; },
   contest() { const r = race(L, T0); return { layers: [{ data: r.ground }], dyn: r }; },
   cape() { const r = fanNow = fan(L, T0 + 0.02); return { layers: [], dyn: r }; },

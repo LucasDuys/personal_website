@@ -1,11 +1,11 @@
 // Recall, played by the visitor. Two small scenes on the stage screen.
 const $ = (q, e = document) => e.querySelector(q), $$ = (q, e = document) => [...e.querySelectorAll(q)];
 const CHATS = [
-  { who: 'Mila', says: 'Are we still on for Thursday? I can do 10 or 2.', out: ['2 works, see you there', 'Still on. 10 is better for me, my afternoon is full', 'Yes! Let’s do 2, I’ll bring the printouts'] },
-  { who: 'Tom', says: 'Did you get a chance to look at my draft?', out: ['Just read it. The opening is strong, I’d cut the second page', 'Reading it tonight, you’ll have my notes before 9', 'Yes, on the train. Really good, two small comments coming now'] },
-  { who: 'Noor', says: 'We’re six for dinner on Saturday. Any allergies?', out: ['None here, I’ll bring dessert', 'All good on my side! What time?', 'No allergies. Can I bring someone? Then we’re seven'] },
-  { who: 'Sam', says: 'The build is red again, did you touch the config?', out: ['That was me, rolling it back now', 'Not me, but give me ten minutes and I’ll find it', 'Yes, sorry. Fix is up, can you check it?'] },
-  { who: 'Eva', says: 'Do you still have my bike key?', out: ['Yes! It’s on my desk, come by after 5', 'I do, sorry. I’ll drop it off tonight', 'Found it in my jacket. Coffee tomorrow and you get it back'] },
+  { who: 'Mila', was: [['in', 'Found a room with a whiteboard'], ['out', 'Perfect, that’s all we need']], says: 'Are we still on for Thursday? I can do 10 or 2.', out: ['2 works, see you there', 'Still on. 10 is better for me, my afternoon is full', 'Yes! Let’s do 2, I’ll bring the printouts'] },
+  { who: 'Tom', was: [['out', 'Send it over whenever it’s ready'], ['in', 'Sent! It’s four pages']], says: 'Did you get a chance to look at my draft?', out: ['Just read it. The opening is strong, I’d cut the second page', 'Reading it tonight, you’ll have my notes before 9', 'Yes, on the train. Really good, two small comments coming now'] },
+  { who: 'Noor', was: [['in', 'Table is booked for eight'], ['out', 'Nice, looking forward to it']], says: 'We’re six for dinner on Saturday. Any allergies?', out: ['None here, I’ll bring dessert', 'All good on my side! What time?', 'No allergies. Can I bring someone? Then we’re seven'] },
+  { who: 'Sam', was: [['out', 'Merged, thanks for the review'], ['in', 'Good. Pulling it now']], says: 'The build is red again, did you touch the config?', out: ['That was me, rolling it back now', 'Not me, but give me ten minutes and I’ll find it', 'Yes, sorry. Fix is up, can you check it?'] },
+  { who: 'Eva', was: [['in', 'Thanks for helping me move!'], ['out', 'Anytime. The couch was the best part']], says: 'Do you still have my bike key?', out: ['Yes! It’s on my desk, come by after 5', 'I do, sorry. I’ll drop it off tonight', 'Found it in my jacket. Coffee tomorrow and you get it back'] },
 ];
 const W = 'https://en.wikipedia.org/wiki/';
 const ASKS = [['Summarise ', 'that page I saw yesterday', 'Overview effect', 'Overview_effect'], ['Send Mila ', 'the pasta recipe from Monday', 'Cacio e pepe', 'Cacio_e_pepe'], ['Find me something like ', 'the lamp I looked at last week', 'Anglepoise lamp', 'Anglepoise_lamp'], ['Explain ', 'that pattern I saw this morning', 'Moiré pattern', 'Moir%C3%A9_pattern']];
@@ -18,14 +18,14 @@ export function recall({ on, still, tap }) { // on(): 'a', 'b' or '' , which sce
   addEventListener('pointermove', (e) => { if (on() !== 'a') return; const r = doug.getBoundingClientRect(); dx = (e.clientX - r.left - r.width / 2) / innerWidth; look(); }, { passive: true });
   ['left', 'right', 'happy'].forEach((k) => { new Image().src = `../_shared/doug/${k}.svg`; });
   const grow = () => { box.style.height = 'auto'; box.style.height = box.scrollHeight + 'px'; };
-  function next() { c = (c + 1) % CHATS.length; last = -1; $('.who', a).textContent = CHATS[c].who; say(CHATS[c].says, 'in'); }
+  function next() { c = (c + 1) % CHATS.length; last = -1; $('.who', a).textContent = CHATS[c].who; log.textContent = ''; CHATS[c].was.forEach(([k, x]) => say(x, k)); say(CHATS[c].says, 'in'); }
   function say(text, cls) { const li = document.createElement('li'); li.className = cls; li.textContent = text; log.append(li); while (log.children.length > 4) log.firstElementChild.remove(); }
   function write() {
     let i; do { i = Math.floor(Math.random() * CHATS[c].out.length); } while (i === last); last = i; const text = CHATS[c].out[i], id = ++busy; box.value = ''; send.disabled = true; face('ahead'); tap?.(0);
     if (still) { box.value = text; send.disabled = false; grow(); face('happy', 1600); return; } const t0 = performance.now(), ms = 240;
     (function step(n) { if (id !== busy) return; const k = Math.min(1, (n - t0) / ms); box.value = text.slice(0, Math.ceil(text.length * k)); grow(); if (k < 1) return requestAnimationFrame(step); send.disabled = false; face('happy', 1800); })(t0);
   }
-  $('.write', a).addEventListener('submit', (e) => { e.preventDefault(); const v = box.value.trim(); if (!v) return; busy++; say(v, 'out'); box.value = ''; grow(); send.disabled = true; setTimeout(next, 900); });
+  $('.write', a).addEventListener('submit', (e) => { e.preventDefault(); const v = box.value.trim(); if (!v) return; busy++; say(v, 'out'); box.value = ''; grow(); send.disabled = true; setTimeout(next, 1300); });
   box.addEventListener('input', () => { busy++; send.disabled = !box.value.trim(); grow(); }); box.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('.write', a).requestSubmit(); } });
   opt.addEventListener('click', () => { press(opt); write(); }); next();
 

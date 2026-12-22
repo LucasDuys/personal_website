@@ -153,7 +153,7 @@ export function createField(canvas) {
   const flat = (a) => [].concat(...a);
   F.render = (st) => {
     const A = F.scenes[st.a], B = F.scenes[st.b], { W, H, pitch } = F, p = st.p, o = st.origin || [W / 2, H / 2];
-    const reach = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((c) => Math.hypot(c[0] - o[0], c[1] - o[1]))), flood = A.ground !== B.ground, jit = st.jit ?? (flood ? .06 : .3);
+    const reach = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map((c) => Math.hypot(c[0] - o[0], c[1] - o[1]))), flood = A.ground !== B.ground, jit = flood ? .05 : .1;
     const common = (P) => { gl.useProgram(P.p); gl.uniform2f(P.u.uRes, W, H); gl.uniform1f(P.u.uPitch, pitch); gl.uniform1f(P.u.uP, p); gl.uniform2f(P.u.uOrigin, ...o); gl.uniform1f(P.u.uReach, reach); gl.uniform1f(P.u.uFlood, flood ? 1 : 0); gl.uniform1f(P.u.uJit, jit); };
     gl.viewport(0, 0, W, H); const g = p >= 1 ? B.ground : A.ground; gl.clearColor(...g, 1); gl.clear(gl.COLOR_BUFFER_BIT);
     if (flood && p > 0 && p < 1) { common(cover); gl.uniform3f(cover.u.uGroundB, ...B.ground); gl.bindVertexArray(vao); gl.disableVertexAttribArray(1); gl.disableVertexAttribArray(2); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, F.N); }

@@ -72,7 +72,7 @@ html:has(dialog[open]) #nav{visibility:hidden}
 
 /* folders: flat cut paper standing on the bottom edge */
 #folders{position:absolute;left:0;right:0;bottom:0;display:flex;padding:0 var(--m);height:calc(var(--u)*33)}
-.folder{position:relative;flex:1;height:100%;margin-right:calc(var(--u)*1.1);text-align:left;color:var(--fg);transform:translateY(110%);transition:transform .32s cubic-bezier(.5,0,.8,.4);outline:0;-webkit-tap-highlight-color:transparent}
+.folder{position:relative;isolation:isolate;flex:1;height:100%;margin-right:calc(var(--u)*1.1);text-align:left;color:var(--fg);transform:translateY(110%);transition:transform .32s cubic-bezier(.5,0,.8,.4);outline:0;-webkit-tap-highlight-color:transparent}
 .on .folder{transform:none;transition:transform .7s calc(var(--i)*.05s) var(--ease)}
 .away .folder{transform:translateY(110%)!important;transition:transform .38s calc(var(--i)*.02s) cubic-bezier(.5,0,.8,.4)}
 .folder:last-child{margin-right:0}
@@ -87,6 +87,7 @@ html:has(dialog[open]) #nav{visibility:hidden}
 .card img,.card canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
 .card.type{background:var(--c1);color:var(--fg);padding:5%;font-size:calc(var(--u)*2.15);font-weight:800;letter-spacing:-.04em;line-height:1.02;box-shadow:inset 0 0 0 calc(var(--u)*.16 + 1px) var(--fg)}
 .folder.fan .card{transform:translate(calc((var(--j) - (var(--n) - 1)/2)*var(--u)*2.6),calc(var(--u)*-6.2 + (var(--j) - (var(--n) - 1)/2)*(var(--j) - (var(--n) - 1)/2)*var(--u)*.5)) rotate(calc((var(--j) - (var(--n) - 1)/2)*6.5deg + var(--n1)*-4deg)) scale(.9)}
+.folder.fan{z-index:2}
 .folder.fan .f-front{transform:perspective(calc(var(--u)*60)) rotateX(-13deg)}
 .folder:focus-visible .f-front{outline:calc(var(--u)*.16 + 2px) solid var(--fg);outline-offset:calc(var(--u)*-.6 - 2px)}
 
@@ -148,4 +149,8 @@ html:has(dialog[open]) #nav{visibility:hidden}
 .still section>canvas.print{position:absolute;inset:0;width:100%;height:100%}
 .still :is(.say>*,.name,#now p,.key,.plate,.folder){opacity:1;transform:none}
 .still *{transition-duration:.01ms!important;transition-delay:0s!important;animation-duration:.01ms!important}
+.still #stage-room{height:200svh}
+.still #stage-room .say{position:sticky;margin-left:var(--m)}
+.still #stage-room>canvas.print{height:100svh}
+.still #stage-room>canvas.print+canvas.print{top:100svh}
 .still #open{background:var(--white)}

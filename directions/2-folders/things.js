@@ -68,7 +68,7 @@ export class Folder {
   cardTargets() {
     const n = this.cards.length, pk = this.peek.x, fn = this.fan.x;
     for (const c of this.cards) { if (c.out) continue; const i = c.i, q = n > 1 ? (i / (n - 1) - .5) * 2 : 0, hov = this.hover === i ? fn : 0;
-      const y0 = (this.shut ? -.2 : .06) + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
+      const y0 = (this.shut ? -.2 + pk * .42 : .06) + (n - 1 - i) * .1 + pk * (.26 + (n - 1 - i) * .05); // furthest back stands highest
       c.x.t = mix((rnd(i + this.tint.x * 9) - .5) * .06, n > 1 ? q * .86 : .1, fn) + hov * q * .12; c.y.t = mix(y0, .86 - .2 * q * q, fn) + hov * .42;
       c.rz.t = mix((rnd(i * 3 + this.tint.y * 7) - .5) * .02, n > 1 ? -q * .2 : -.07, fn) * (1 - hov * .55); c.z.t = .075 + i * .034 + hov * .05 * (n - i); c.s.t = 1; c.rx.t = this.open.x * .35; c.ry.t = 0; }
   }

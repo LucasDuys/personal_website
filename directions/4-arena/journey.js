@@ -4,22 +4,22 @@ import { EYE } from './path.js';
 
 export function columns() {
   const N = 70, pos = new Float32Array(N * 4), g0 = new THREE.CylinderGeometry(0.115, 0.115, 1, 14, 1, true); g0.translate(0, 0.5, 0); const cap = new THREE.CircleGeometry(0.115, 14); cap.rotateX(-Math.PI / 2); cap.translate(0, 1, 0);
-  const R = rng(5); for (let i = 0; i < N; i++) { const h = i === 69 ? 9.5 : i === 68 ? 8.45 : 0.5 + 6.1 * (i / 67) ** 1.45 + (R() - 0.5) * 0.12; pos.set([-14.3 + i * 0.372, -58, h, i], i * 4); }
+  const R = rng(5); for (let i = 0; i < N; i++) { const h = i === 69 ? 8.0 : i === 68 ? 7.1 : 0.45 + 5.0 * (i / 67) ** 1.45 + (R() - 0.5) * 0.12; pos.set([-14.4 + i * 0.355, -58, h, i], i * 4); }
   const A = new THREE.InstancedBufferAttribute(pos, 4), k = { uGrow: { value: 0 }, uSq: { value: 1 } };
   const inst = (g) => { const q = new THREE.InstancedBufferGeometry(); q.index = g.index; for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setAttribute('iC', A); q.instanceCount = N; return q; };
   const VS = /* glsl */`attribute vec4 iC; uniform float uGrow, uSq; float cx(){ return (iC.x + .4)*uSq - .4; } float grow(){ float q = clamp(uGrow*1.35 - iC.w/70.*.35, 0., 1.); q = 1.-pow(1.-q, 3.); return iC.z*q; } `;
   const FS = /* glsl */`varying vec3 w; varying float y, id, hh, nv; void main(){ float two = step(67.5, id)*step(id, 68.5); vec3 c = mix(mix(COB, POW, .30), SAF*1.35, two); float yy = clamp(y, 0., 1.); float e = .34 + .9*yy*yy*yy + 1.6*smoothstep(.985, 1., yy); e *= mix(.55, 1., sqrt(clamp(nv, 0., 1.))); e *= mix(.40, 1.6, two);
       gl_FragColor = vec4(fogged(c*e, distance(cameraPosition, w)*.8), 1.); }`;
-  const body = (mir, geo) => new THREE.Mesh(inst(geo), mat({ side: THREE.DoubleSide, uniforms: k, vertexShader: VS + `varying vec3 w; varying float y, id, hh, nv; void main(){ hh = grow(); vec3 p = position; y = p.y; id = iC.w; p.y *= hh${mir ? '*-1.' : ''}; p.xz = p.xz*mix(.6, 1., uSq) + vec2(cx(), iC.y); w = p; vec3 e = normalize(cameraPosition - p); nv = max(abs(normal.y), abs(dot(normalize(normal.xz + 1e-5), normalize(e.xz)))); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`, fragmentShader: mir ? FS.replace('c*e', 'c*e*.55*exp(-yy*hh*.16)') : FS }));
+  const body = (mir, geo) => new THREE.Mesh(inst(geo), mat({ side: THREE.DoubleSide, uniforms: k, vertexShader: VS + `varying vec3 w; varying float y, id, hh, nv; void main(){ hh = grow(); vec3 p = position; y = p.y; id = iC.w; p.y *= hh${mir ? '*-1.' : ''}; p.xz = p.xz*mix(.6, 1., uSq) + vec2(cx(), iC.y); w = p; vec3 e = normalize(cameraPosition - p); nv = max(abs(normal.y), abs(dot(normalize(normal.xz + 1e-5), normalize(e.xz)))); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`, fragmentShader: mir ? FS.replace('c*e', 'c*e*.16*exp(-yy*hh*.55)') : FS }));
   const top = body(false, cap), a = body(false, g0), b = body(true, g0); b.renderOrder = -4;
   const q = new THREE.PlaneGeometry(1, 1); q.translate(0, 0.5, 0); // the light each column gives to the air
-  const glow = new THREE.Mesh(inst(q), mat({ ...ADD, uniforms: k, vertexShader: VS + `varying vec2 v; varying float id, dd; void main(){ float h = grow(); vec3 f = cameraPosition - vec3(cx(), 0., iC.y); vec3 r = normalize(vec3(f.z, 0., -f.x)); v = vec2(position.x*2., position.y); id = iC.w; float two = step(67.5, id)*step(id, 68.5); vec3 p = vec3(cx(), position.y*(h + 2.4) - .2, iC.y) + r*position.x*mix(1.6, 7., two)*min(1., h); dd = distance(cameraPosition, p); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
-    fragmentShader: `varying vec2 v; varying float id, dd; void main(){ float two = step(67.5, id)*step(id, 68.5); float x = abs(v.x); float a = pow(max(1.-x, 0.), 3.)*smoothstep(1., .72, v.y)*smoothstep(-.02, .06, v.y); gl_FragColor = vec4(mix(COB*.05, SAF*.24, two)*a*smoothstep(1., 5., dd)*exp(-dd*.012), 0.); }` })); glow.renderOrder = 5;
+  const glow = new THREE.Mesh(inst(q), mat({ ...ADD, uniforms: k, vertexShader: VS + `varying vec2 v; varying float id, dd; void main(){ float h = grow(); vec3 f = cameraPosition - vec3(cx(), 0., iC.y); vec3 r = normalize(vec3(f.z, 0., -f.x)); v = vec2(position.x*2., position.y); id = iC.w; float two = step(67.5, id)*step(id, 68.5); vec3 p = vec3(cx(), position.y*(h + 2.4) - .1, iC.y) + r*position.x*mix(1.6, 7., two)*min(1., h); dd = distance(cameraPosition, p); gl_Position = projectionMatrix*viewMatrix*vec4(p, 1.); }`,
+    fragmentShader: `varying vec2 v; varying float id, dd; void main(){ float two = step(67.5, id)*step(id, 68.5); float x = abs(v.x); float a = pow(max(1.-x, 0.), 3.)*smoothstep(1., .60, v.y)*smoothstep(0., .5, v.y); gl_FragColor = vec4(mix(COB*.05, SAF*.24, two)*a*smoothstep(1., 5., dd)*exp(-dd*.012), 0.); }` })); glow.renderOrder = 5;
   const all = [top, a, b, glow]; all.forEach((m) => { m.frustumCulled = false; m.visible = false; scene.add(m); }); return { all, k, second: V3(pos[68 * 4], 8.5, pos[68 * 4 + 1]) };
 }
 
 // One tree cuts the photo into 500 pieces; the same tree splits one light into 500.
-export const PIC = { w: 12.8, h: 12.8 * 708 / 1108, c: V3(5.55, 7.25, -58) };
+export const PIC = { w: 12.4, h: 12.4 * 708 / 1108, c: V3(5.7, 6.75, -58) };
 function split() {
   const R = rng(12), leaves = []; (function cut(x, y, w, h, n, path) {
     if (n === 1) { leaves.push({ x, y, w, h, path }); return; }

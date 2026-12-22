@@ -18,7 +18,7 @@ main { position: relative; } section { position: absolute; left: 0; width: 100%;
 h1, h2 { font: 800 var(--hs)/1 Anybody, sans-serif; font-stretch: 150%; color: var(--saf); white-space: nowrap; margin-left: -.035em; }
 .say h2 { font-stretch: 96%; } .on .say h2 { font-stretch: 142%; transition: font-stretch .38s .1s cubic-bezier(.2, .9, .2, 1); }
 .live h1 { color: transparent; } h1::selection { background: rgb(191 217 238 / .3); }
-.say p { font-size: var(--ps); font-weight: 480; line-height: 1.36; max-width: 33em; margin-top: calc(.75 * var(--u)); color: var(--white); text-wrap: pretty; }
+.say p { font-size: var(--ps); font-weight: 480; line-height: 1.36; max-width: 33em; margin-top: calc(.75 * var(--u)); color: var(--white); text-wrap: balance; }
 
 /* menu */
 .bar { position: fixed; z-index: 20; top: calc(1.7 * var(--u)); right: var(--hx); font: 600 var(--t)/1 Anybody, sans-serif; font-stretch: 112%; }
@@ -29,7 +29,7 @@ h1, h2 { font: 800 var(--hs)/1 Anybody, sans-serif; font-stretch: 150%; color: v
 /* Recall */
 .turn { display: grid; } .turn p { grid-area: 1 / 1; max-width: 25em; transition: opacity .1s; } .pb, .b .pa { opacity: 0; } .b .pb, .pa { opacity: 1; transition: opacity .2s .11s; }
 .scene { position: absolute; inset: 0; visibility: hidden; } .on .scene { pointer-events: auto; } .scene, .scene * { user-select: none; } .scene textarea, .scene input { user-select: text; }
-.chat { position: absolute; left: 53%; right: var(--hx); top: calc(var(--vh) * .155); height: calc(var(--vh) * .66); display: flex; flex-direction: column; background: var(--ink); border-radius: calc(1.1 * var(--u)); padding: calc(1.6 * var(--u)); font-size: calc(var(--t) * 1.18); }
+.chat { position: absolute; left: 53%; right: var(--hx); top: calc(var(--vh) * .20); height: calc(var(--vh) * .58); display: flex; flex-direction: column; background: var(--ink); border-radius: calc(1.1 * var(--u)); padding: calc(1.6 * var(--u)); font-size: calc(var(--t) * 1.18); }
 .doug { position: absolute; right: calc(2 * var(--u)); top: 0; width: calc(8.4 * var(--u)); height: auto; transform: translateY(-71%); clip-path: inset(0 0 22% 0); }
 .who { font: 700 calc(var(--t) * 1.18)/1 Anybody, sans-serif; font-stretch: 120%; color: var(--white); padding-bottom: calc(1.2 * var(--u)); }
 .log { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: .5em; padding-bottom: calc(1.3 * var(--u)); overflow: hidden; }
@@ -41,7 +41,7 @@ h1, h2 { font: 800 var(--hs)/1 Anybody, sans-serif; font-stretch: 150%; color: v
 .key { position: relative; display: grid; align-content: space-between; text-align: left; width: calc(9.6 * var(--u)); height: calc(7 * var(--u)); padding: calc(.9 * var(--u)) calc(1 * var(--u)); border-radius: calc(1 * var(--u)); background: #0b0f20; color: var(--white); box-shadow: inset 0 1px 0 #35406f, inset 0 0 0 1px #1d2750, 0 calc(.55 * var(--u)) 0 #02040a, 0 calc(.55 * var(--u)) 0 1px #1a2348; transition: transform .07s, box-shadow .07s, color .12s; }
 .key b { justify-self: end; font: 500 calc(1.7 * var(--u))/1 system-ui; } .key span { font: 600 calc(var(--t) * 1.02)/1 Archivo; } .key:hover { color: var(--saf); }
 .key.down, .key:active { transform: translateY(calc(.42 * var(--u))); box-shadow: inset 0 1px 0 #35406f, inset 0 0 0 1px #1d2750, 0 calc(.12 * var(--u)) 0 #02040a, 0 calc(.12 * var(--u)) 0 1px #1a2348; color: var(--saf); } .key.lit { color: var(--saf); }
-.opt { position: absolute; left: 53%; top: calc(var(--vh) * .845); height: calc(6.2 * var(--u)); width: calc(13 * var(--u)); }
+.opt { position: absolute; left: 53%; top: calc(var(--vh) * .825); height: calc(6.2 * var(--u)); width: calc(13 * var(--u)); }
 .ask { position: absolute; left: 46%; right: var(--hx); top: calc(var(--vh) * .44); height: calc(6.2 * var(--u)); font-size: calc(var(--t) * 1.42); background: var(--ink); border-radius: calc(1.1 * var(--u)); overflow: hidden; } .ask:focus-within { box-shadow: 0 0 0 3px var(--saf); }
 .ask input, .mirror { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; outline: 0; background: none; font: inherit; line-height: calc(6.2 * var(--u)); padding: 0 calc(1.7 * var(--u)); white-space: pre; overflow: hidden; letter-spacing: 0; } .ask input { color: transparent; caret-color: var(--saf); } .mirror { color: var(--white); pointer-events: none; }
 .mirror mark { background: none; color: inherit; box-shadow: inset 0 -.12em 0 rgb(242 182 50 / .9); } .mirror u { color: var(--saf); text-decoration: none; }

@@ -16,7 +16,7 @@ function reliefMap(G) { // the figure 2 between two branches, rounded like a str
 }
 function glyphMap(G, w, h, draw) { const c = new OffscreenCanvas(w, h), x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, w, h); x.fillStyle = x.strokeStyle = '#fff'; draw(x, w, h); return G.texture(c, { internal: G.gl.R8, format: G.gl.RED }); }
 
-const LOOK = { back: { up: -19, fold: 9, photo: 0.28, back: 0.35 }, talk: { up: -13, fold: 3, photo: 0.75, back: 0.85 }, portrait: { up: -14, fold: 2, photo: 0.8, back: 0.4 } };
+const LOOK = { back: { up: -19, fold: 9, photo: 0.22, back: 0.45, expo: 1.14 }, talk: { up: -13, fold: 1.5, photo: 0.93, back: 0.8, expo: 1 }, portrait: { up: -14, fold: 2, photo: 0.8, back: 0.4, expo: 1 } };
 export async function createStage(canvas) {
   const G = makeGL(canvas); if (!G) return null; const { gl, view } = G, A = 'assets/', P = '../_shared/photos/';
   const run = { engrave: G.program(S.ENGRAVE), wave: G.program(S.WAVE), ground: G.program(S.GROUND), rose: G.program(S.GUILLOCHE, S.GUILLOCHE_V), marks: G.program(S.MARKS), medal: G.program(S.MEDAL), fan: G.program(S.FAN), print: G.program(S.PRINT), key: G.program(S.KEY) };
@@ -33,9 +33,9 @@ export async function createStage(canvas) {
     if (waves) waves.forEach((t) => { gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fb); }); const k = Math.max(w, h) / 300; waves = [G.target(Math.round(w / k), Math.round(h / k)), G.target(Math.round(w / k), Math.round(h / k))];
     const tall = w / h < 0.9, u = tall ? Math.min(w / 390, h / 780) : Math.min(w / 2560, h / 1440);
     const fig = (n, H, cx, dy = 0) => { const m = meta[n], W = H * m.w / m.h; return [cx - W / 2, h - H + dy, W, H]; };
-    const left = tall ? -w : 1215 * u, cx = tall ? w * 0.5 : (left + w - 70 * u) / 2, cy = tall ? h * 0.665 : h * 0.5 + 48 * u, sh = tall ? [cx - 166 * u, cy - 232 * u, 332 * u, 464 * u] : [cx - 555 * u, cy - 572 * u, 1110 * u, 1144 * u], pad = tall ? 14 * u : 56 * u;
+    const left = tall ? -w : 1215 * u, cx = tall ? w * 0.5 : (left + w - 70 * u) / 2, cy = tall ? h * 0.675 : h * 0.5 + 48 * u, sh = tall ? [cx - 166 * u, cy - 232 * u, 332 * u, 464 * u] : [cx - 555 * u, cy - 572 * u, 1110 * u, 1144 * u], pad = tall ? 14 * u : 56 * u;
     L = { tall, u, su: tall ? u * 1.7 : u, left, cx, cy, back: fig('back', h * (tall ? 0.665 : 0.955), cx + (tall ? 0 : 20 * u)), talk: fig('talk', h * (tall ? 0.86 : 1.26), cx - (tall ? 0 : 10) * u, h * (tall ? 0.18 : 0.33)), portrait: fig('portrait', h * (tall ? 0.72 : 1.2), cx + (tall ? 0 : 60 * u), h * (tall ? 0.10 : 0.275)),
-      keep: tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1], top: tall ? h * 0.30 : -h, grid: tall ? [80, 125] : [100, 100], pick: tall ? [44, 52] : [57, 40], medal: tall ? Math.min(w * 0.42, h * 0.28) : 560 * u, sheet: sh, area: [sh[0] + pad, sh[1] + pad, sh[2] - pad * 2, sh[3] - pad * 2], fan: tall ? [0, w, 0.60] : [left + 30 * u, w, 1136 / 1440 * u * 1440 / h] };
+      keep: tall ? [-w * 2, w * 0.1, w * 3, w * 0.1] : [left, 330 * u, w * 2, w * 0.1], top: tall ? h * 0.30 : -h, grid: tall ? [80, 125] : [100, 100], pick: tall ? [44, 52] : [57, 40], medal: tall ? Math.min(w * 0.42, h * 0.28) : 560 * u, sheet: sh, area: [sh[0] + pad, sh[1] + pad, sh[2] - pad * 2, sh[3] - pad * 2], fan: tall ? [0, w, 0.52] : [left + 30 * u, w, 1136 / 1440 * u * 1440 / h] };
   }
   const blend = (on) => { if (on) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); } else gl.disable(gl.BLEND); };
 
@@ -61,7 +61,7 @@ export async function createStage(canvas) {
       const a = io(seg(T, 2.4, 2.6)), z = io(seg(T, 3.2, 3.38)), r = L.medal, thin = seg(T, 3.34, 3.44);
       run.medal({ ...wv, veil: 1 - seg(T, 3.44, 3.5), rect: [L.cx - r * 1.15, L.cy - r * 1.15, r * 2.3, r * 2.3], at: [L.cx, L.cy], th: mix(0.07, 0.006, thin), spin: [(a - 1) * 1.57 + z * 1.57 + s.tilt[1] * 0.3 * a * (1 - z), s.tilt[0] * 0.55 * a * (1 - z)], rad: r, N: L.tall ? 60 : 92, K: -4.6, relief, A: C.ox, B: C.bone, seal: C.seal, lamp: [s.lamp[0], s.lamp[1], 0.75] });
     }
-    if (T > 3.38 && T < 4.66) { const f = seg(T, 3.38, 3.74); run.fan({ ...wv, veil: 1 - io(seg(T, 4.46, 4.62)), front: mix(L.tall ? 0.5 : 0.6, 1, seg(f, 0, 0.12)) * (f < 0.12 ? 0.75 : 0.45 + 0.55 * (1 - (1 - seg(f, 0.12, 1)) ** 1.6)), span: L.fan[2], mid: L.cy / h, u: L.su, x0: L.fan[0], x1: L.fan[1], ink: C.bone }); } // 4. one line becomes five hundred
+    if (T > 3.38 && T < 4.66) { const f = seg(T, 3.38, 3.74); run.fan({ ...wv, veil: 1 - io(seg(T, 4.46, 4.62)), front: mix(L.tall ? 0.5 : 0.6, 1, seg(f, 0, 0.12)) * (f < 0.12 ? 0.75 : 0.45 + 0.55 * (1 - (1 - seg(f, 0.12, 1)) ** 1.6)), span: L.fan[2], mid: L.cy / h + (L.tall ? 0.015 : 0), u: L.tall ? L.u * 0.62 : L.su, x0: L.fan[0], x1: L.fan[1], ink: C.bone }); } // 4. one line becomes five hundred
     if (T > 4.4 && T < 6.95) s.keys.forEach((k, i) => { if (k.box && k.box[1] < h && k.box[1] + k.box[3] > 0) run.key({ ...wv, rect: [k.box[0] - 70 * u, k.box[1] - 70 * u, k.box[2] + 140 * u, k.box[3] + 190 * u], box: k.box, down: k.down, u: k.box[3] / 380, rows: 40, glyph: i ? tabT : optT, A: C.navy, B: C.sage.map((v) => v * 1.04), lamp: [s.lamp[0], s.lamp[1], 420 * L.su] }); });
   }
   // engraved versions of the pictures for the cards: drawn once, copied out

@@ -28,7 +28,7 @@ export async function work() {
     T.forEach(({ t, a }, i) => { upload(t); const h = CW / a, m = new THREE.Mesh(new THREE.PlaneGeometry(CW, h), mat({ side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { t: { value: t }, uS: { value: new THREE.Vector2(CW, h) }, uUp: o.u.uUp, uTop: { value: 0 } }, vertexShader: 'varying vec2 v; varying vec3 w; void main(){ v = uv; vec4 q = modelMatrix*vec4(position,1.); w = q.xyz; gl_Position = projectionMatrix*viewMatrix*q; }', fragmentShader: FSC })); o.g.add(m); o.cards.push({ m, h, i, x: 0, y: 0, r: 0, top: 0, z: 0 }); }); }
 
   let sc = 1;
-  function place(portrait) { sc = portrait ? 0.9 : 1; list.forEach((o) => { o.g.scale.setScalar(sc); if (portrait) o.g.position.set(o.k % 2 ? 2.2 : -2.2, o.k < 2 ? 7.4 : 1.3, -62); else o.g.position.set(-8.1 + o.k * 5.4, 0, -62); o.y0 = o.g.position.y; }); }
+  function place(portrait) { sc = portrait ? 0.9 : 0.94; list.forEach((o) => { o.g.scale.setScalar(sc); if (portrait) o.g.position.set(o.k % 2 ? 2.2 : -2.2, o.k < 2 ? 7.4 : 1.3, -62); else o.g.position.set(-7.62 + o.k * 5.08, 0.62, -62); o.y0 = o.g.position.y; }); }
   list.forEach((o) => { const hot = (v) => () => { o.goal = v; }; o.el.addEventListener('pointerenter', (e) => { if (e.pointerType !== 'touch') o.goal = 1; }); o.el.addEventListener('pointerleave', () => { o.goal = document.activeElement === o.el && o.el.matches(':focus-visible') ? 1 : 0; o.over = -1; }); o.el.addEventListener('focus', () => { if (o.el.matches(':focus-visible')) o.goal = 1; }); o.el.addEventListener('blur', hot(0));
     o.el.addEventListener('pointermove', (e) => { const r = o.el.getBoundingClientRect(); o.over = clamp((e.clientX - r.left) / r.width, 0, 0.999); }); });
   const v = V3();

@@ -30,7 +30,7 @@ void main(){ vec2 c = vec2(gl_VertexID & 1, gl_VertexID >> 1); vec2 p = rect.xy 
 
 // A person, drawn only with lines. A = dark, B = light; whatever the ink, the picture stays positive.
 export const ENGRAVE = `
-uniform sampler2D tone, edge, form, hair; uniform vec4 box, crop; uniform float glow, back; uniform vec3 A, B, lamp;
+uniform sampler2D tone, edge, form, hair; uniform vec4 box, crop; uniform float glow, back, expo; uniform vec3 A, B, lamp;
 uniform float up, fold, photo, rows, rise, flat0, flat1, hf, paper; uniform float top; uniform vec4 keep; // keep: rules run out before the words (left, taper) and round the edge of the area (right, taper)
 uniform vec2 focus;
 void main(){
@@ -42,14 +42,14 @@ void main(){
   float body = ss(0., .22, F.x), w = press(p);
   // the relief bends the rules: over the shoulders, along the folds
   float lift = F.x*up + (F.y-.4)*body*fold;
-  float ph = p.y/R.y*rows - a*lift*rows/200. - w*2.2, g = grad(ph);
+  float ph = p.y/R.y*rows - a*lift*rows/200. - w*2.9, g = grad(ph);
   float m = sat(dm/ (1.2/D) + .5)*step(.001, a), hm = sat(dh/(1.2/D) + .5)*m;
   // light
   vec2 dh1 = vec2(dFdx(F.x), -dFdy(F.x))*D; vec3 n = normalize(vec3(-dh1*box.w*.24 , 1.)), l = normalize(vec3(lamp.xy - p, lamp.z));
   vec2 wg = vec2(dFdx(w), -dFdy(w))*D; n = normalize(n - vec3(wg*9., 0.));
   float t0 = texture(tone, uv).r; vec2 ld = l.xy*s*3.2/box.zw; float em = texture(tone, uv + ld).r - texture(tone, uv - ld).r;
   float dif = sat(dot(n, l)*1.05 - .12), rim = pow(sat(1.-n.z), 1.5)*sat(dot(normalize(n.xy+1e-4), normalize(l.xy+1e-4))+.2);
-  float v = mix((t0-.3)*1.35, t0*dif*1.75 - .03, 1.-photo) - em*1.5 + rim*.35;
+  float v = mix((t0-.3)*1.35, t0*dif*1.75 - .03, 1.-photo)*expo - em*1.5 + rim*.35;
   // a second light behind him keeps the far edge clear of the ground
   vec2 gd = normalize(vec2(dFdx(dm), -dFdy(dm)) + 1e-5); float be = back*exp(-max(dm, 0.)/(17.*s))*sat(dot(-gd, vec2(.96, -.28))*1.4 - .1); v = clamp(max(v, be), .05, .80);
   float vh = clamp(max((t0-.27)*1.75*(.5 + .85*dif) + .09 + rim*.25 - em*.8, be*.7), .05, .88);
